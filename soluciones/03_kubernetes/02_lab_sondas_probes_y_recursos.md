@@ -19,7 +19,7 @@ cd /tmp/lab-k8s-probes
 
 | Endpoint | Condición | Sonda que lo usa | Efecto del fallo |
 |---|---|---|---|
-| `GET :8000/health/startup` | `503` durante los **primeros 15 s**, después `200` | `startupProbe` | Retrasa las otras sondas; si falla muchas veces ⇒ **CrashLoopBackOff** |
+| `GET :8000/health/startup` | `503` durante los **primeros 15 s**, después `200` | `startupProbe` | Retrasa las otras sondas; si agota todos los intentos ⇒ **reinicia el contenedor** |
 | `GET :8000/health/ready` | `503` si existe `/tmp/unhealthy` | `readinessProbe` | El Pod **sale del Service** (sin reiniciarse) |
 | `GET :8000/health/live` | `500` si existe `/tmp/deadlock` | `livenessProbe` | Kubernetes **reinicia el contenedor** |
 
@@ -63,26 +63,21 @@ kubectl -n taskflow-probes get pods
 kubectl -n taskflow-probes describe pod api-health-demo-7d9f4c5b88-xxxxx | sed -n '/Conditions\|Events/,$p'
 ```
 
-**Qué NO debe pasar:** que el contenedor se reinicie durante esos 15 s. Eso es
-justamente lo que evita el `startupProbe`: **sin él**, el `livenessProbe` (que falla
-las primeras ~3 veces) reiniciaría el Pod antes de terminar de arrancar.
-
-Verificalo:
+Verificá que el arranque lento no produzca reinicios:
 
 ```bash
 kubectl -n taskflow-probes get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.containerStatuses[0].restartCount}{"\n"}{end}'
 # → restartCount 0  (en todos)
 ```
 
-**Prueba opcional (importante):** quitá el `startupProbe` y observá el efecto.
+**Prueba opcional:** si quitás `startupProbe`, en **esta app** los Pods pueden pasar a
+Ready casi inmediatamente, porque `/health/live` ya devuelve `200` durante el arranque.
+No corresponde esperar un CrashLoopBackOff: el `503` inicial sólo existe en
+`/health/startup`. En una aplicación real cuyo `livenessProbe` falle durante el arranque,
+quitar la sonda de startup sí podría provocar reinicios.
 
-```bash
-kubectl -n taskflow-probes get deploy api-health-demo -o yaml | grep -A3 startupProbe
-# Editá y borrá el bloque startupProbe:
-kubectl -n taskflow-probes edit deploy api-health-demo
-# Esperá el nuevo rollout:
-kubectl -n taskflow-probes get pods -w   # → verás RESTARTS subir / CrashLoopBackOff
-```
+Si agota todos sus intentos, `startupProbe` también hace que kubelet reinicie el
+contenedor; hasta entonces impide que se ejecuten las sondas de readiness y liveness.
 
 ---
 
@@ -128,21 +123,27 @@ kubectl -n taskflow-probes describe pod $POD1 | grep -A2 'Readiness'
 # → Readiness probe failed: HTTP probe failed with statuscode: 503
 ```
 
-Comprobar que el tráfico va sólo al sano:
+La comprobación válida es que la IP del Pod pase de `addresses` a
+`notReadyAddresses` (o que su endpoint tenga `conditions.ready=false` en EndpointSlice).
+Pedir `/` con curl no distinguiría los backends: este handler devuelve `200` en esa ruta
+tanto en el Pod sano como en el que falla readiness.
 
 ```bash
-kubectl -n taskflow-probes run probe --rm -it --restart=Never --image=curlimages/curl:8.7.1 -- \
-  sh -c 'for i in $(seq 1 6); do curl -s -o /dev/null -w "%{http_code}\n" http://api-health-svc/; done'
+kubectl -n taskflow-probes get endpoints api-health-svc -o yaml
+kubectl -n taskflow-probes get endpointslice -l kubernetes.io/service-name=api-health-svc
 ```
 
-Recuperar:
+Recuperar (esperando la condición, no una cantidad fija de segundos):
 
 ```bash
 kubectl -n taskflow-probes exec $POD1 -- rm -f /tmp/unhealthy
-sleep 6                       # periodSeconds: 5
+kubectl -n taskflow-probes wait --for=condition=Ready pod/$POD1 --timeout=60s
 kubectl -n taskflow-probes get pods        # vuelve a 1/1
 kubectl -n taskflow-probes get endpoints api-health-svc   # 2 IPs otra vez
 ```
+
+La propagación al objeto Endpoints/EndpointSlice es asíncrona: si todavía no aparecen
+las 2 IPs, hay que reintentar con un timeout en lugar de asumir que siempre tarda 5 s.
 
 ---
 
@@ -184,7 +185,9 @@ kubectl -n taskflow-probes logs $POD2 --previous | tail
 ```
 
 **Por qué se "cura":** `/tmp/deadlock` vive en el filesystem del **contenedor**; al
-reiniciarse, el archivo desaparece y la sonda vuelve a `200`.
+reiniciarse, el archivo desaparece y la sonda vuelve a `200`. El servidor habilita
+`allow_reuse_address` para poder volver a bindear el puerto 8000 en la misma red del Pod
+sin caer en `Address already in use` por conexiones TCP del proceso anterior.
 
 ---
 
@@ -193,8 +196,8 @@ reiniciarse, el archivo desaparece y la sonda vuelve a `200`.
 | | `startupProbe` | `readinessProbe` | `livenessProbe` |
 |---|---|---|---|
 | **Pregunta** | ¿Ya terminó de arrancar? | ¿Puedo recibir tráfico ahora? | ¿Está vivo o colgó? |
-| **Ante el fallo** | Espera (bloquea a las otras) | **Saca del Service** | **Reinicia el contenedor** |
-| **Corre mientras** | Hasta `failureThreshold × periodSeconds` | Toda la vida del Pod | Toda la vida del Pod |
+| **Ante el fallo** | Bloquea las otras; al agotar intentos reinicia | **Saca del Service** | **Reinicia el contenedor** |
+| **Corre mientras** | Hasta el primer éxito o agotar los intentos | Toda la vida del Pod | Toda la vida del Pod |
 | **Default** | `initialDelay=0` | `initialDelay=0` | `initialDelay=0` |
 | **Casos de uso** | Arranque > 30 s, cargas pesadas | Warmup, dependencia caída, drain | Deadlock, memory leak, GC colgado |
 | **Demo del lab** | 15 s de `503` en `/health/startup` | `/tmp/unhealthy` | `/tmp/deadlock` |
@@ -213,7 +216,7 @@ Regla práctica:
 |---|---|---|
 | `CrashLoopBackOff` apenas arranca | `livenessProbe` demasiado agresivo sin `startupProbe` | Sumá `startupProbe` o subí `initialDelaySeconds`/`failureThreshold` |
 | El Pod sale del Service pero igual "está vivo" | Fallo de `readiness` (comportamiento correcto) | Es lo esperado; revisá la dependencia que falló |
-| Los endpoints no cambian | Esperaste menos de `periodSeconds` | Esperá 5 s o mirá `describe` (eventos de probe) |
+| Los endpoints no cambian | Sonda y propagación asíncronas | Reintentá con timeout y mirá `describe` (eventos de probe) |
 | `exec` falla con `file not found` | El `touch` usa distinto Pod/namespace | Verificá `$POD1` y `-n taskflow-probes` |
 | El `--previous` no encuentra logs | No hubo reinicio | Verificá `RESTARTS` |
 
@@ -221,8 +224,11 @@ Regla práctica:
 
 ## 8. Limpieza
 
+Desde la raíz del repositorio:
+
 ```bash
-kubectl delete ns taskflow-probes --wait=false
-cd /
-rm -rf /tmp/lab-k8s-probes
+bash cleanup/03_kubernetes/02_lab_sondas_probes_y_recursos.cleanup.sh
 ```
+
+El cleanup es idempotente y borra únicamente `taskflow-probes` y
+`/tmp/lab-k8s-probes`.

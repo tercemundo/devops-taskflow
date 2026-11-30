@@ -50,6 +50,9 @@ spec:
                           self.send_response(200)
                       self.end_headers()
                       self.wfile.write(b"OK")
+              # El contenedor reiniciado conserva la red del Pod: permite reutilizar
+              # el puerto si quedaron conexiones TCP del proceso anterior.
+              socketserver.TCPServer.allow_reuse_address = True
               socketserver.TCPServer(("", 8000), Handler).serve_forever()
           ports:
             - containerPort: 8000

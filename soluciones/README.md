@@ -60,9 +60,20 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 ### 3. Kubernetes — `scripts/03_kubernetes/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| 01 | `01_lab_pods_deployments_estrategias.sh` | [01_lab_pods_deployments_estrategias.md](03_kubernetes/01_lab_pods_deployments_estrategias.md) | — | — |
-| 02 | `02_lab_sondas_probes_y_recursos.sh` | [02_lab_sondas_probes_y_recursos.md](03_kubernetes/02_lab_sondas_probes_y_recursos.md) | — | — |
-| 03 | `03_lab_configmaps_secrets_y_volumenes.sh` | [03_lab_configmaps_secrets_y_volumenes.md](03_kubernetes/03_lab_configmaps_secrets_y_volumenes.md) | — | — |
+| 01 | `01_lab_pods_deployments_estrategias.sh` | [01_lab_pods_deployments_estrategias.md](03_kubernetes/01_lab_pods_deployments_estrategias.md) | [answers](03_kubernetes/01_lab_pods_deployments_estrategias.answers.sh) | [cleanup](../cleanup/03_kubernetes/01_lab_pods_deployments_estrategias.cleanup.sh) |
+| 02 | `02_lab_sondas_probes_y_recursos.sh` | [02_lab_sondas_probes_y_recursos.md](03_kubernetes/02_lab_sondas_probes_y_recursos.md) | [answers](03_kubernetes/02_lab_sondas_probes_y_recursos.answers.sh) | [cleanup](../cleanup/03_kubernetes/02_lab_sondas_probes_y_recursos.cleanup.sh) |
+| 03 | `03_lab_configmaps_secrets_y_volumenes.sh` | [03_lab_configmaps_secrets_y_volumenes.md](03_kubernetes/03_lab_configmaps_secrets_y_volumenes.md) | [answers](03_kubernetes/03_lab_configmaps_secrets_y_volumenes.answers.sh) | [cleanup](../cleanup/03_kubernetes/03_lab_configmaps_secrets_y_volumenes.cleanup.sh) |
+| 04 | `04_lab_dryrun_y_manifiestos.sh` | [04_lab_dryrun_y_manifiestos.md](03_kubernetes/04_lab_dryrun_y_manifiestos.md) | [answers](03_kubernetes/04_lab_dryrun_y_manifiestos.answers.sh) | [cleanup](../cleanup/03_kubernetes/04_lab_dryrun_y_manifiestos.cleanup.sh) |
+| 05 | `05_lab_taints_y_tolerations.sh` | [05_lab_taints_y_tolerations.md](03_kubernetes/05_lab_taints_y_tolerations.md) | [answers](03_kubernetes/05_lab_taints_y_tolerations.answers.sh) | [cleanup](../cleanup/03_kubernetes/05_lab_taints_y_tolerations.cleanup.sh) |
+| 06 | `06_lab_requests_limits_y_qos.sh` | [06_lab_requests_limits_y_qos.md](03_kubernetes/06_lab_requests_limits_y_qos.md) | [answers](03_kubernetes/06_lab_requests_limits_y_qos.answers.sh) | [cleanup](../cleanup/03_kubernetes/06_lab_requests_limits_y_qos.cleanup.sh) |
+| 07 | `07_lab_nodes_affinity_y_drain.sh` | [07_lab_nodes_affinity_y_drain.md](03_kubernetes/07_lab_nodes_affinity_y_drain.md) | [answers](03_kubernetes/07_lab_nodes_affinity_y_drain.answers.sh) | [cleanup](../cleanup/03_kubernetes/07_lab_nodes_affinity_y_drain.cleanup.sh) |
+| 08 | `08_lab_services_y_networkpolicy.sh` | [08_lab_services_y_networkpolicy.md](03_kubernetes/08_lab_services_y_networkpolicy.md) | [answers](03_kubernetes/08_lab_services_y_networkpolicy.answers.sh) | [cleanup](../cleanup/03_kubernetes/08_lab_services_y_networkpolicy.cleanup.sh) |
+| 09 | `09_lab_mariadb_statefulset_y_pvc.sh` | [09_lab_mariadb_statefulset_y_pvc.md](03_kubernetes/09_lab_mariadb_statefulset_y_pvc.md) | [answers](03_kubernetes/09_lab_mariadb_statefulset_y_pvc.answers.sh) | [cleanup](../cleanup/03_kubernetes/09_lab_mariadb_statefulset_y_pvc.cleanup.sh) |
+
+> Los 9 `.answers.sh` fueron ejecutados de punta a punta en un clúster k3d con K3s
+> `v1.35.5+k3s1`. Los 9 cleanups también fueron probados dos veces consecutivas para
+> verificar borrado completo e idempotencia; después se regeneraron los labs desde cero.
+> Los ejercicios nodales usan taints/labels propios y un drain limitado por selector.
 
 ### 4. Observabilidad — `scripts/04_observabilidad/`
 | # | Script | Solución | Respuesta | Cleanup |

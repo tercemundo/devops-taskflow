@@ -17,6 +17,12 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 * `01_lab_pods_deployments_estrategias.sh`: Inspección de Pods, `RollingUpdate`, simulación de fallo con `rollout undo` y despliegue **Canary** (75% v1 / 25% v2).
 * `02_lab_sondas_probes_y_recursos.sh`: Demostración práctica en vivo de `startupProbe` (arranque lento 15s), `readinessProbe` (quita el Pod del Service sin reiniciar) y `livenessProbe` (reinicia el Pod ante deadlock).
 * `03_lab_configmaps_secrets_y_volumenes.sh`: Creación imperativa de `Secrets`, inyección masiva con `envFrom` y montaje de `ConfigMap` como archivo con recarga en caliente.
+* `04_lab_dryrun_y_manifiestos.sh`: Diferencias entre `--dry-run=client` y `server`, validación sin persistencia, `kubectl diff` y aplicación real de manifiestos.
+* `05_lab_taints_y_tolerations.sh`: Aplicación de un `taint` `NoSchedule` sobre un nodo y comprobación de Pods con y sin `toleration`.
+* `06_lab_requests_limits_y_qos.sh`: Requests y limits de CPU/memoria, clases QoS `Guaranteed`, `Burstable` y `BestEffort`, y fallo `OOMKilled`.
+* `07_lab_nodes_affinity_y_drain.sh`: `nodeSelector`, distribución con `topologySpreadConstraints`, `cordon`/`drain` selectivo y recreación de Pods en otro nodo.
+* `08_lab_services_y_networkpolicy.sh`: Service ClusterIP y políticas de red `default-deny` con una excepción por labels para un cliente permitido.
+* `09_lab_mariadb_statefulset_y_pvc.sh`: MariaDB con `StatefulSet`, Service headless y `PersistentVolumeClaim`; persistencia de datos al recrear el Pod.
 
 ### 4. Observabilidad (`scripts/04_observabilidad/`)
 * `01_lab_metricas_prometheus_y_caos.sh`: Despliega un generador Python con `prometheus_client` (métricas Counter e Histogram + logs JSON), tráfico continuo, consultas PromQL/LogQL y regla de alerta en Alertmanager.

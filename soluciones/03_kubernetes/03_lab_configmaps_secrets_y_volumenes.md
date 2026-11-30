@@ -41,12 +41,12 @@ Verificación:
 
 ```bash
 kubectl -n taskflow-cfg get secret mariadb-secret
-kubectl -n taskflow-cfg describe secret mariadb-secret     # Password: **** (oculto)
-
-# Decodificar (sólo para comprobar, nunca subir esto a ningún repo)
-kubectl -n taskflow-cfg get secret mariadb-secret -o jsonpath='{.data.password}' | base64 -d; echo
-# → S3cr3tP@ss2026
+kubectl -n taskflow-cfg describe secret mariadb-secret
+# Data → password: 14 bytes (muestra la clave y el tamaño, no el valor)
 ```
+
+No hace falta decodificar ni imprimir el valor. El `.answers.sh` comprueba la inyección
+correcta sin exponer la contraseña en su salida.
 
 Errores típicos acá:
 
@@ -99,7 +99,9 @@ Comprobación punto por punto:
 ```bash
 kubectl -n taskflow-cfg exec taskflow-env-demo -- printenv APP_ENV        # production
 kubectl -n taskflow-cfg exec taskflow-env-demo -- printenv AUDIT_URL      # http://audit-worker:8001
-kubectl -n taskflow-cfg exec taskflow-env-demo -- printenv DB_PASSWORD    # S3cr3tP@ss2026
+kubectl -n taskflow-cfg exec taskflow-env-demo -- \
+  sh -c 'test "$DB_PASSWORD" = "S3cr3tP@ss2026"' \
+  && echo 'DB_PASSWORD correcta (sin mostrar el valor)'
 ```
 
 ### 5.2 — Archivo montado (`volumeMounts`)
@@ -116,11 +118,17 @@ timeout = 30
 
 ```bash
 kubectl -n taskflow-cfg exec taskflow-env-demo -- ls -l /etc/taskflow/
-# → lrwxrwxrwx ... app.ini -> ..data/app.ini   (symlink, patrón de subPath)
+# → lrwxrwxrwx ... app.ini -> ..data/app.ini
+# Es el mecanismo de escritura atómica del volumen ConfigMap, NO subPath.
 ```
 
 El `items:` del YAML sólo monta **la key `app.ini`**, por eso en el directorio
 montado no aparecen `APP_ENV` ni `AUDIT_URL`.
+
+Con la validación clásica, `envFrom` inyecta keys como `APP_ENV` y `AUDIT_URL`, pero
+omite nombres como `app.ini` y registra un evento. Versiones con validación relajada de
+variables pueden aceptar también `app.ini`; no conviene depender de esa key como variable.
+El montaje selectivo mediante `items` funciona igual en ambos casos.
 
 ---
 
@@ -134,11 +142,17 @@ kubectl -n taskflow-cfg patch configmap taskflow-config --type merge \
 
 (Alternativa interactiva: `kubectl -n taskflow-cfg edit cm taskflow-config`)
 
-Esperar el ciclo de sincronización del kubelet (**~60 s**, por defecto
-`syncPeriod` = 1 min + desfase):
+Esperar la sincronización del kubelet y de la caché con polling (puede superar 60 s;
+acá le damos hasta 180 s):
 
 ```bash
-sleep 65
+for i in $(seq 1 36); do
+  if kubectl -n taskflow-cfg exec taskflow-env-demo -- \
+    cat /etc/taskflow/app.ini | grep -q '^pool_size = 50$'; then
+    break
+  fi
+  sleep 5
+done
 kubectl -n taskflow-cfg exec taskflow-env-demo -- cat /etc/taskflow/app.ini
 ```
 
@@ -159,18 +173,21 @@ kubectl -n taskflow-cfg get pod taskflow-env-demo \
 
 | Forma de consumo | ¿Se actualiza en caliente? |
 |---|---|
-| **Archivo montado** (`volumes` + `volumeMounts`) | **Sí**, a los ~60 s |
+| **Archivo montado** (`volumes` + `volumeMounts`) | **Sí**, tras la sincronización del volumen |
 | **Variable de entorno** (`env` / `envFrom`) | **No**. El contenedor se creó con ese valor; cambia sólo al recrear el Pod |
 
 Demostración de la fila 2:
 
 ```bash
 kubectl -n taskflow-cfg patch configmap taskflow-config --type merge -p '{"data":{"APP_ENV":"staging"}}'
-sleep 65
+kubectl -n taskflow-cfg get cm taskflow-config -o jsonpath='{.data.APP_ENV}'; echo
+# → staging (la API ya tiene el valor nuevo)
 kubectl -n taskflow-cfg exec taskflow-env-demo -- printenv APP_ENV
 # → sigue "production"     ← env NO se refresca
 
-kubectl -n taskflow-cfg delete pod taskflow-env-demo   # fuerza recreación
+# Es un Pod bare: no hay controlador que lo recree. Hay que borrarlo Y reaplicarlo.
+kubectl -n taskflow-cfg delete pod taskflow-env-demo
+kubectl apply -f pod-consumer.yaml
 kubectl -n taskflow-cfg wait --for=condition=Ready pod/taskflow-env-demo --timeout=120s
 kubectl -n taskflow-cfg exec taskflow-env-demo -- printenv APP_ENV
 # → staging   ← ahora sí, con Pod nuevo
@@ -188,7 +205,7 @@ kubectl -n taskflow-cfg exec taskflow-env-demo -- printenv APP_ENV
 | `env` muestra el valor viejo | Comportamiento esperado de env | Recrear el Pod o usar archivo montado |
 | El archivo no aparece en `/etc/taskflow` | Falta `volumes` en el Pod o `items` apunta a otra key | Revisá `volumes[].configMap.name` y `items.path` |
 | `envFrom` inyecta de más | `envFrom` trae **todas** las keys del CM | Usá `env.valueFrom.configMapKeyRef` para filtrar |
-| El archivo tarda ~1 min en actualizarse | `syncPeriod` del kubelet | Esperá o forzá: `kubectl delete pod` |
+| El archivo tarda en actualizarse | Sincronización del kubelet y caché | Hacé polling con timeout; para forzarlo: borrá el Pod y reaplicá el manifiesto |
 | Secret en el YAML del repo | Mala práctica | `kubectl create secret ... --from-literal` / External Secrets / Sealed Secrets |
 | `Conflict` al recrear el pod | El Pod es de tipo bare Pod (sin controller) | `kubectl delete pod` y `apply` de nuevo |
 
@@ -196,11 +213,14 @@ kubectl -n taskflow-cfg exec taskflow-env-demo -- printenv APP_ENV
 
 ## 8. Limpieza
 
+Desde la raíz del repositorio:
+
 ```bash
-kubectl delete ns taskflow-cfg --wait=false
-cd /
-rm -rf /tmp/lab-k8s-config-secrets
+bash cleanup/03_kubernetes/03_lab_configmaps_secrets_y_volumenes.cleanup.sh
 ```
+
+El cleanup es idempotente y borra únicamente `taskflow-cfg` y
+`/tmp/lab-k8s-config-secrets`.
 
 **Extra de seguridad:** si el secreto estaba versionado en Git, hay que sacarlo del
 histórico (`git filter-repo`) **y** rotar la contraseña: `base64 -d` es reversible por

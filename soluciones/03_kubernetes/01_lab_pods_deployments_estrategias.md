@@ -76,7 +76,7 @@ Qué mirar en el `describe`:
 
 - **Events** (abajo de todo): `Scheduled`, `Pulling`, `Created`, `Started`
 - **Containers → Limits/Requests**: `cpu 50m/100m`, `memory 64Mi/128Mi`
-- **Readiness**: `httpGet` de nginx (implicito) / `Ready`
+- **Readiness**: este manifiesto **no define una sonda**; `Ready` sólo refleja que el contenedor arrancó
 
 Eventos recientes del namespace y del pod:
 
@@ -135,28 +135,28 @@ kubectl -n taskflow-lab get deploy taskflow-web -o jsonpath='{.spec.template.spe
 kubectl -n taskflow-lab set image deployment/taskflow-web nginx=nginx:1.99-no-existe
 ```
 
-**Observar el fallo** (con timeout para no quedar colgado):
+**Observar el fallo** (con timeout del cliente para no quedar colgado):
 
 ```bash
-kubectl -n taskflow-lab rollout status deployment/taskflow-web --timeout=90s || true
+kubectl -n taskflow-lab rollout status deployment/taskflow-web --timeout=30s || true
 ```
 
-```
-Waiting for deployment "taskflow-web" rollout to finish: 1 of 3 updated replicas are available...
-error: deployment "taskflow-web" exceeded its progress deadline
-```
+Ese timeout sólo deja de esperar `kubectl`; **no** demuestra que el Deployment haya
+registrado `ProgressDeadlineExceeded`. La condición del controlador tiene, por defecto,
+un plazo de 600 s y no hace falta esperarla para diagnosticar el error de imagen.
 
 Diagnóstico:
 
 ```bash
 kubectl -n taskflow-lab get pods
-# → estado ImagePullBackOff / ErrImagePull
+# → el Pod nuevo queda ImagePullBackOff / ErrImagePull
 
 kubectl -n taskflow-lab describe pod <pod-nuevo> | sed -n '/Events/,$p'
-# → Failed to pull image "nginx:1.99-no-existe": manifest unknown
+# → Failed to pull image "nginx:1.99-no-existe": not found / manifest unknown
 
 kubectl -n taskflow-lab get rs
-# → el RS nuevo (v3) tiene Desired=3, Available=0 ; el RS viejo sigue con 3/3
+# Con maxSurge=1 y maxUnavailable=0, el RS roto suele quedar Desired=1,
+# Available=0; el RS anterior conserva sus 3 réplicas disponibles.
 ```
 
 **Rollback:**
@@ -169,7 +169,9 @@ kubectl -n taskflow-lab get pods -l app=taskflow-web -o jsonpath='{range .items[
 kubectl -n taskflow-lab rollout history deployment/taskflow-web
 ```
 
-Rollback a una revisión concreta (ej. la 1):
+Como **alternativa** al rollback anterior se puede indicar una revisión concreta. No la
+ejecutes además del flujo principal: en este ejemplo la revisión 1 usa `nginx:1.25-alpine`
+y cambiaría el estado final esperado.
 
 ```bash
 kubectl -n taskflow-lab rollout undo deployment/taskflow-web --to-revision=1
@@ -225,26 +227,25 @@ NAME                 ENDPOINTS                                 PORTS
 taskflow-web-svc     10.244.0.5:80,10.244.0.6:80,10.244.0.7:80 + 10.244.0.8:80
 ```
 
-**Por qué es 75/25:** el `Service` reparte por conexión entre **pods**, sin pesos.
-Hay 3 pods v1 y 1 pod v2 ⇒ 3/4 = 75 % y 1/4 = 25 %.
+**Por qué es 75/25 nominal:** el `Service` tiene 3 endpoints estables y 1 canary, sin
+pesos. Eso da una proporción estadística esperada de nuevas conexiones, **no una garantía
+de exactamente 75/25 requests**: influyen el modo de kube-proxy, las conexiones
+persistentes y el tamaño de la muestra.
 
-### Medirlo
-
-```bash
-kubectl -n taskflow-lab run curl-probe --rm -it --restart=Never --image=curlimages/curl:8.7.1 -- \
-  sh -c 'for i in $(seq 1 20); do curl -s -o /dev/null -w "%{http_code}\n" http://taskflow-web-svc/; done'
-```
-
-Para identificar **a qué versión llega cada request** (nginx no lo informa, usá un header):
+No usamos códigos HTTP ni el header `Server` para validar el reparto: no identifican el
+Deployment y, después del Rolling Update, estable y canary usan la misma imagen
+`nginx:1.27-alpine`. La verificación válida en este lab es la cantidad y procedencia de
+los endpoints:
 
 ```bash
-kubectl -n taskflow-lab run curl-probe2 --rm -it --restart=Never --image=curlimages/curl:8.7.1 -- \
-  sh -c 'for i in $(seq 1 20); do curl -sI http://taskflow-web-svc/ | grep -i "^server:"; done'
+kubectl -n taskflow-lab get endpointslice \
+  -l kubernetes.io/service-name=taskflow-web-svc -o yaml
+# Cada endpoint Ready tiene targetRef.name con el Pod al que pertenece.
 ```
 
-Ajuste fino de porcentaje **real** (más allá del lab): en el Deployment v1 subir a
-`replicas: 4` (4/5 = 80 %), o usar un Service con `trafficPolicy`, Ingress con pesos
-(**Istio / NGINX `weight`**), o **Argo Rollouts** con `canary.steps`.
+Para ponderación exacta o progresiva hacen falta mecanismos como Gateway API
+(`HTTPRoute.backendRefs[].weight`), Ingress canary, una service mesh o **Argo Rollouts**.
+`internalTrafficPolicy` y `externalTrafficPolicy` de un Service core no asignan pesos.
 
 ### Escalar el canary a 0 (apagarlo)
 
@@ -263,9 +264,9 @@ kubectl -n taskflow-lab scale deploy/taskflow-web-canary --replicas=0
 | Crear | `kubectl apply -f deployment-v1.yaml` | 3 Pods, RS, labels |
 | Inspeccionar | `describe pod`, `get events` | Events, limits, scheduler |
 | Actualizar | `set image ...` | RollingUpdate sin downtime (`maxUnavailable: 0`) |
-| Romper | `set image ...:1.99-no-existe` | `ImagePullBackOff` + progress deadline |
+| Romper | `set image ...:1.99-no-existe` | `ImagePullBackOff` conservando 3 réplicas disponibles |
 | Volver | `rollout undo` | Imagen y réplicas originales |
-| Canary | `deployment-canary.yaml` + `Service` | 75/25 por número de réplicas |
+| Canary | `deployment-canary.yaml` + `Service` | 75/25 nominal por número de endpoints |
 
 ---
 
@@ -283,8 +284,11 @@ kubectl -n taskflow-lab scale deploy/taskflow-web-canary --replicas=0
 
 ## 10. Limpieza
 
+Desde la raíz del repositorio:
+
 ```bash
-kubectl delete ns taskflow-lab --wait=false
-cd /
-rm -rf /tmp/lab-k8s-workloads
+bash cleanup/03_kubernetes/01_lab_pods_deployments_estrategias.cleanup.sh
 ```
+
+El cleanup es idempotente y borra únicamente `taskflow-lab` y
+`/tmp/lab-k8s-workloads`.
