@@ -43,9 +43,19 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 ### 2. Docker & Compose — `scripts/02_docker/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| 01 | `01_lab_volumenes_y_persistencia.sh` | [01_lab_volumenes_y_persistencia.md](02_docker/01_lab_volumenes_y_persistencia.md) | — | — |
-| 02 | `02_lab_multistage_optimizacion.sh` | [02_lab_multistage_optimizacion.md](02_docker/02_lab_multistage_optimizacion.md) | — | — |
-| 03 | `03_lab_redes_aisladas_compose.sh` | [03_lab_redes_aisladas_compose.md](02_docker/03_lab_redes_aisladas_compose.md) | — | — |
+| 01 | `01_lab_volumenes_y_persistencia.sh` | [01_lab_volumenes_y_persistencia.md](02_docker/01_lab_volumenes_y_persistencia.md) | [answers](02_docker/01_lab_volumenes_y_persistencia.answers.sh) | [cleanup](../cleanup/02_docker/01_lab_volumenes_y_persistencia.cleanup.sh) |
+| 02 | `02_lab_multistage_optimizacion.sh` | [02_lab_multistage_optimizacion.md](02_docker/02_lab_multistage_optimizacion.md) | [answers](02_docker/02_lab_multistage_optimizacion.answers.sh) | [cleanup](../cleanup/02_docker/02_lab_multistage_optimizacion.cleanup.sh) |
+| 03 | `03_lab_redes_aisladas_compose.sh` | [03_lab_redes_aisladas_compose.md](02_docker/03_lab_redes_aisladas_compose.md) | [answers](02_docker/03_lab_redes_aisladas_compose.answers.sh) | [cleanup](../cleanup/02_docker/03_lab_redes_aisladas_compose.cleanup.sh) |
+| 04 | `04_lab_save_load_y_export_import.sh` | [04_lab_save_load_y_export_import.md](02_docker/04_lab_save_load_y_export_import.md) | [answers](02_docker/04_lab_save_load_y_export_import.answers.sh) | [cleanup](../cleanup/02_docker/04_lab_save_load_y_export_import.cleanup.sh) |
+| 05 | `05_lab_registry_privado_push_pull.sh` | [05_lab_registry_privado_push_pull.md](02_docker/05_lab_registry_privado_push_pull.md) | [answers](02_docker/05_lab_registry_privado_push_pull.answers.sh) | [cleanup](../cleanup/02_docker/05_lab_registry_privado_push_pull.cleanup.sh) |
+| 06 | `06_lab_variables_entorno_e_env_file.sh` | [06_lab_variables_entorno_e_env_file.md](02_docker/06_lab_variables_entorno_e_env_file.md) | [answers](02_docker/06_lab_variables_entorno_e_env_file.answers.sh) | [cleanup](../cleanup/02_docker/06_lab_variables_entorno_e_env_file.cleanup.sh) |
+| 07 | `07_lab_build_args_labels_y_cache.sh` | [07_lab_build_args_labels_y_cache.md](02_docker/07_lab_build_args_labels_y_cache.md) | [answers](02_docker/07_lab_build_args_labels_y_cache.answers.sh) | [cleanup](../cleanup/02_docker/07_lab_build_args_labels_y_cache.cleanup.sh) |
+| 08 | `08_lab_healthcheck_restart_y_diagnostico.sh` | [08_lab_healthcheck_restart_y_diagnostico.md](02_docker/08_lab_healthcheck_restart_y_diagnostico.md) | [answers](02_docker/08_lab_healthcheck_restart_y_diagnostico.answers.sh) | [cleanup](../cleanup/02_docker/08_lab_healthcheck_restart_y_diagnostico.cleanup.sh) |
+| 09 | `09_lab_logs_rotacion_y_stats.sh` | [09_lab_logs_rotacion_y_stats.md](02_docker/09_lab_logs_rotacion_y_stats.md) | [answers](02_docker/09_lab_logs_rotacion_y_stats.answers.sh) | [cleanup](../cleanup/02_docker/09_lab_logs_rotacion_y_stats.cleanup.sh) |
+
+> Los 9 `.answers.sh` de este módulo fueron ejecutados de punta a punta en el host
+> (daemon Docker real). Todos los recursos usan prefijo `tf-lab-*` o nombres propios
+> del ejercicio, y puertos altos (18080/18081/18090) para no pisar servicios del host.
 
 ### 3. Kubernetes — `scripts/03_kubernetes/`
 | # | Script | Solución | Respuesta | Cleanup |
