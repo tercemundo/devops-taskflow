@@ -1,0 +1,49 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: rootsecret
+      MARIADB_DATABASE: taskflow
+      MARIADB_USER: taskuser
+      MARIADB_PASSWORD: taskpass
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend-api:
+    build: ./backend-api
+    environment:
+      DB_USER: taskuser
+      DB_PASS: taskpass
+      DB_HOST: mariadb
+      DB_NAME: taskflow
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    networks:
+      - backend-net
+      - frontend-net
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend-api
+    networks:
+      - frontend-net
+
+volumes:
+  mariadb_data:
+
+networks:
+  frontend-net:
+  backend-net:
+    internal: true
