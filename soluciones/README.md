@@ -1,59 +1,108 @@
 # Soluciones de los laboratorios (`devops-taskflow`)
 
-Un archivo `.md` por cada script generador de la carpeta `scripts/`.
-Cada solución incluye: objetivo, comandos exactos, salida esperada, verificación,
-tabla de errores comunes y limpieza.
+Un archivo `.md` por cada script generador de la carpeta `scripts/`, más su
+**respuesta ejecutable** (`.answers.sh`) y su **script de limpieza**.
 
-> **Cómo usarlo:** primero corrés el script generador (crea el escenario en `/tmp/lab-*`),
-> después abrís el `.md` correspondiente y seguís los pasos.
->
-> ```bash
-> bash scripts/01_git/01_setup_conflictos_rebase.sh
-> ```
+## Estructura
+
+```
+scripts/    <mod>/<NN_n>.sh          ← genera el escenario en /tmp/lab-*
+soluciones/ <mod>/<NN_n>.md          ← respuesta explicada con comandos y salida esperada
+soluciones/ <mod>/<NN_n>.answers.sh   ← la misma respuesta, ejecutable y auto-verificable
+cleanup/    <mod>/<NN_n>.cleanup.sh   ← borra SOLO el escenario de ese ejercicio
+```
+
+## Cómo usarlo
+
+```bash
+# 1) generar el escenario
+bash scripts/01_git/03_stash_worktree_flujo_paralelo.sh
+
+# 2) resolver a mano siguiendo el .md, o ver la respuesta completa:
+bash soluciones/01_git/03_stash_worktree_flujo_paralelo.answers.sh
+
+# 3) limpiar cuando terminás
+bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
+```
+
+> Los `.answers.sh` son no interactivos y terminan con un checklist de verificaciones
+> (exit code `0` = todo OK). Si el escenario no existe, corrigen el setup solos.
 
 ## Índice
 
 ### 1. Git Mastery — `scripts/01_git/`
-| Script | Solución |
-|---|---|
-| `01_setup_conflictos_rebase.sh` | [soluciones/01_git/01_setup_conflictos_rebase.md](01_git/01_setup_conflictos_rebase.md) |
-| `02_rescate_reflog_y_hooks.sh` | [soluciones/01_git/02_rescate_reflog_y_hooks.md](01_git/02_rescate_reflog_y_hooks.md) |
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_setup_conflictos_rebase.sh` | [01_setup_conflictos_rebase.md](01_git/01_setup_conflictos_rebase.md) | [answers](01_git/01_setup_conflictos_rebase.answers.sh) | [cleanup](../cleanup/01_git/01_setup_conflictos_rebase.cleanup.sh) |
+| 02 | `02_rescate_reflog_y_hooks.sh` | [02_rescate_reflog_y_hooks.md](01_git/02_rescate_reflog_y_hooks.md) | [answers](01_git/02_rescate_reflog_y_hooks.answers.sh) | [cleanup](../cleanup/01_git/02_rescate_reflog_y_hooks.cleanup.sh) |
+| 03 | `03_stash_worktree_flujo_paralelo.sh` | [03_stash_worktree_flujo_paralelo.md](01_git/03_stash_worktree_flujo_paralelo.md) | [answers](01_git/03_stash_worktree_flujo_paralelo.answers.sh) | [cleanup](../cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh) |
+| 04 | `04_cherry_pick_revert_integracion.sh` | [04_cherry_pick_revert_integracion.md](01_git/04_cherry_pick_revert_integracion.md) | [answers](01_git/04_cherry_pick_revert_integracion.answers.sh) | [cleanup](../cleanup/01_git/04_cherry_pick_revert_integracion.cleanup.sh) |
+| 05 | `05_bisect_regresion_y_versionado.sh` | [05_bisect_regresion_y_versionado.md](01_git/05_bisect_regresion_y_versionado.md) | [answers](01_git/05_bisect_regresion_y_versionado.answers.sh) | [cleanup](../cleanup/01_git/05_bisect_regresion_y_versionado.cleanup.sh) |
+| 06 | `06_remoto_rebase_y_force_with_lease.sh` | [06_remoto_rebase_y_force_with_lease.md](01_git/06_remoto_rebase_y_force_with_lease.md) | [answers](01_git/06_remoto_rebase_y_force_with_lease.answers.sh) | [cleanup](../cleanup/01_git/06_remoto_rebase_y_force_with_lease.cleanup.sh) |
 
 ### 2. Docker & Compose — `scripts/02_docker/`
-| Script | Solución |
-|---|---|
-| `01_lab_volumenes_y_persistencia.sh` | [soluciones/02_docker/01_lab_volumenes_y_persistencia.md](02_docker/01_lab_volumenes_y_persistencia.md) |
-| `02_lab_multistage_optimizacion.sh` | [soluciones/02_docker/02_lab_multistage_optimizacion.md](02_docker/02_lab_multistage_optimizacion.md) |
-| `03_lab_redes_aisladas_compose.sh` | [soluciones/02_docker/03_lab_redes_aisladas_compose.md](02_docker/03_lab_redes_aisladas_compose.md) |
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_lab_volumenes_y_persistencia.sh` | [01_lab_volumenes_y_persistencia.md](02_docker/01_lab_volumenes_y_persistencia.md) | — | — |
+| 02 | `02_lab_multistage_optimizacion.sh` | [02_lab_multistage_optimizacion.md](02_docker/02_lab_multistage_optimizacion.md) | — | — |
+| 03 | `03_lab_redes_aisladas_compose.sh` | [03_lab_redes_aisladas_compose.md](02_docker/03_lab_redes_aisladas_compose.md) | — | — |
 
 ### 3. Kubernetes — `scripts/03_kubernetes/`
-| Script | Solución |
-|---|---|
-| `01_lab_pods_deployments_estrategias.sh` | [soluciones/03_kubernetes/01_lab_pods_deployments_estrategias.md](03_kubernetes/01_lab_pods_deployments_estrategias.md) |
-| `02_lab_sondas_probes_y_recursos.sh` | [soluciones/03_kubernetes/02_lab_sondas_probes_y_recursos.md](03_kubernetes/02_lab_sondas_probes_y_recursos.md) |
-| `03_lab_configmaps_secrets_y_volumenes.sh` | [soluciones/03_kubernetes/03_lab_configmaps_secrets_y_volumenes.md](03_kubernetes/03_lab_configmaps_secrets_y_volumenes.md) |
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_lab_pods_deployments_estrategias.sh` | [01_lab_pods_deployments_estrategias.md](03_kubernetes/01_lab_pods_deployments_estrategias.md) | — | — |
+| 02 | `02_lab_sondas_probes_y_recursos.sh` | [02_lab_sondas_probes_y_recursos.md](03_kubernetes/02_lab_sondas_probes_y_recursos.md) | — | — |
+| 03 | `03_lab_configmaps_secrets_y_volumenes.sh` | [03_lab_configmaps_secrets_y_volumenes.md](03_kubernetes/03_lab_configmaps_secrets_y_volumenes.md) | — | — |
 
 ### 4. Observabilidad — `scripts/04_observabilidad/`
-| Script | Solución |
-|---|---|
-| `01_lab_metricas_prometheus_y_caos.sh` | [soluciones/04_observabilidad/01_lab_metricas_prometheus_y_caos.md](04_observabilidad/01_lab_metricas_prometheus_y_caos.md) |
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_lab_metricas_prometheus_y_caos.sh` | [01_lab_metricas_prometheus_y_caos.md](04_observabilidad/01_lab_metricas_prometheus_y_caos.md) | — | — |
 
 ### 5. Ansible — `scripts/05_ansible/`
-| Script | Solución |
-|---|---|
-| `01_lab_generar_proyecto_ansible_debian.sh` | [soluciones/05_ansible/01_lab_generar_proyecto_ansible_debian.md](05_ansible/01_lab_generar_proyecto_ansible_debian.md) |
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_lab_generar_proyecto_ansible_debian.sh` | [01_lab_generar_proyecto_ansible_debian.md](05_ansible/01_lab_generar_proyecto_ansible_debian.md) | — | — |
+
+### 6. CI/CD — `scripts/06_cicd/` *(pendiente)*
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| — | GitHub Actions (secretos, workflows, runs) | — | — | — |
 
 ---
 
 **Nota:** `scripts/setup-debian.sh` **no** es un ejercicio, es el setup base del curso,
 por lo que no tiene solución asociada.
 
+## Limpieza
+
+Cada ejercicio tiene su `.cleanup.sh` en `cleanup/<mod>/`.
+
+**Política de limpieza (aplica a todos los módulos):**
+
+- ✅ Borra **todo lo que generó ese ejercicio**, incluso si quedó fuera de su directorio
+  de laboratorio (imágenes y contenedores de Docker, namespaces de k8s, secretos
+  subidos a GitHub con `gh secret set`, archivos creados dentro de repos, etc.).
+- ❌ **Nunca** borra el material del curso: nada de `scripts/`, `soluciones/`,
+  `cleanup/` — ni ningún `.sh` ni `.md`.
+- Antes de borrar, muestra **qué** va a eliminar (ruta, tamaño, contenido).
+- Guarda de seguridad: si la ruta no es `/tmp/lab-*` (o la esperada por el ejercicio),
+  aborta sin tocar nada.
+- Deja el sistema en el estado previo: aborta `rebase`, `bisect reset`,
+  `worktree remove`, `docker compose down -v`, etc.
+
+```bash
+# limpiar todo el módulo git
+for c in cleanup/01_git/*.cleanup.sh; do bash "$c"; done
+```
+
 ## Requisitos previos por bloque
 
 | Bloque | Requisitos |
 |---|---|
-| Git | `git` (cualquier versión moderna) |
+| Git | `git` (cualquier versión moderna), `python3` para los `.answers.sh` |
 | Docker | `docker` + plugin `docker compose` v2 |
-| Kubernetes | cluster + `kubectl` (los labs 01 y 03 de sondas/configmap no requieren addons) |
-| Observabilidad | clúster con **kube-prometheus-stack** (CRDs + namespace `monitoring`) |
+| Kubernetes | clúster **k3d** + `kubectl` |
+| Observabilidad | clúster con kube-prometheus-stack, Grafana y Loki |
+| CI/CD | GitHub CLI (`gh`) autenticado + `act` (opcional, para correr workflows local) |
 | Ansible | `ansible-core`, `ansible-lint`, colección `community.general` |
