@@ -78,7 +78,17 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 ### 4. Observabilidad — `scripts/04_observabilidad/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| 01 | `01_lab_metricas_prometheus_y_caos.sh` | [01_lab_metricas_prometheus_y_caos.md](04_observabilidad/01_lab_metricas_prometheus_y_caos.md) | — | — |
+| 01 | `01_lab_metricas_prometheus_y_caos.sh` | [01_lab_metricas_prometheus_y_caos.md](04_observabilidad/01_lab_metricas_prometheus_y_caos.md) | [answers](04_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh) | [cleanup](../cleanup/04_observabilidad/01_lab_metricas_prometheus_y_caos.cleanup.sh) |
+| 02 | `02_lab_servicemonitor_y_descubrimiento.sh` | [02_lab_servicemonitor_y_descubrimiento.md](04_observabilidad/02_lab_servicemonitor_y_descubrimiento.md) | [answers](04_observabilidad/02_lab_servicemonitor_y_descubrimiento.answers.sh) | [cleanup](../cleanup/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.cleanup.sh) |
+| 03 | `03_lab_promql_recording_rules_y_slo.sh` | [03_lab_promql_recording_rules_y_slo.md](04_observabilidad/03_lab_promql_recording_rules_y_slo.md) | [answers](04_observabilidad/03_lab_promql_recording_rules_y_slo.answers.sh) | [cleanup](../cleanup/04_observabilidad/03_lab_promql_recording_rules_y_slo.cleanup.sh) |
+| 04 | `04_lab_alertmanager_rutas_silencios_e_inhibicion.sh` | [04_lab_alertmanager_rutas_silencios_e_inhibicion.md](04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.md) | [answers](04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.answers.sh) | [cleanup](../cleanup/04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.cleanup.sh) |
+| 05 | `05_lab_loki_logql_y_metricas_de_logs.sh` | [05_lab_loki_logql_y_metricas_de_logs.md](04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.md) | [answers](04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.answers.sh) | [cleanup](../cleanup/04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.cleanup.sh) |
+| 06 | `06_lab_grafana_dashboards_como_codigo.sh` | [06_lab_grafana_dashboards_como_codigo.md](04_observabilidad/06_lab_grafana_dashboards_como_codigo.md) | [answers](04_observabilidad/06_lab_grafana_dashboards_como_codigo.answers.sh) | [cleanup](../cleanup/04_observabilidad/06_lab_grafana_dashboards_como_codigo.cleanup.sh) |
+| 07 | `07_lab_opentelemetry_trazas_y_tempo.sh` | [07_lab_opentelemetry_trazas_y_tempo.md](04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.md) | [answers](04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.answers.sh) | [cleanup](../cleanup/04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.cleanup.sh) |
+
+> Los 7 `.answers.sh` fueron ejecutados de punta a punta con kube-prometheus-stack,
+> Loki y Tempo en el clúster k3d. Los 7 cleanups fueron probados dos veces consecutivas;
+> luego se regeneraron los escenarios sin eliminar el stack compartido de `monitoring`.
 
 ### 5. Ansible — `scripts/05_ansible/`
 | # | Script | Solución | Respuesta | Cleanup |

@@ -1,342 +1,309 @@
 # Solución — `01_lab_metricas_prometheus_y_caos.sh`
 
-**Script generador:** `scripts/04_observabilidad/01_lab_metricas_prometheus_y_caos.sh`
-**Escenario creado en:** `/tmp/lab-observabilidad`
-**Tema:** métricas con `prometheus_client`, PromQL, logs JSON en Loki/LogQL y alerta en Alertmanager.
+**Generador:** `scripts/04_observabilidad/01_lab_metricas_prometheus_y_caos.sh`
 
-**Requisitos:** clúster con **kube-prometheus-stack** instalado (CRDs de
-`monitoring.coreos.com/v1` + namespace `monitoring`).
+**Respuesta ejecutable:** `soluciones/04_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh`
+
+**Escenario local:** `/tmp/lab-observabilidad`
+
+**Namespace:** `taskflow-obs`
+
+El lab combina un **Counter**, un **Histogram**, scrape real mediante
+`ServiceMonitor`, logs JSON en Loki y una alerta efectiva en Prometheus y
+Alertmanager. El tráfico tiene **25 % de errores deterministas**: tres `/tasks`
+(HTTP 200) y un `/error` (HTTP 500), aproximadamente a 4 RPS. No depende de
+`random` ni de una proporción estadística que pueda no cumplirse.
+
+## 1. Requisitos y stack compartido
+
+Se necesita `kubectl`, `python3` para leer las respuestas JSON y el stack ya
+instalado en `monitoring`:
+
+| Componente | Service |
+|---|---|
+| Prometheus | `monitoring-kube-prometheus-prometheus:9090` |
+| Alertmanager | `monitoring-kube-prometheus-alertmanager:9093` |
+| Grafana | `monitoring-grafana:80` |
+| Loki | `loki:3100` |
+
+Comprobación de requisitos, sin mostrar credenciales:
 
 ```bash
-kubectl get ns monitoring
-kubectl get crd prometheusrules.monitoring.coreos.com
+kubectl cluster-info
+kubectl get crd servicemonitors.monitoring.coreos.com prometheusrules.monitoring.coreos.com
+kubectl -n monitoring get svc \
+  monitoring-kube-prometheus-prometheus \
+  monitoring-kube-prometheus-alertmanager \
+  monitoring-grafana loki
 ```
 
-> Si no lo tenés:
-> ```bash
-> helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-> helm repo update
-> helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
-> ```
+El `ServiceMonitor` y la `PrometheusRule` tienen la label
+**`release: monitoring`**, necesaria para que este Prometheus los seleccione.
+El lab no cambia selectores, Secrets, configmaps ni receivers del stack.
 
----
-
-## 1. Generar el escenario
+## 2. Generar los manifiestos
 
 ```bash
 bash scripts/04_observabilidad/01_lab_metricas_prometheus_y_caos.sh
 cd /tmp/lab-observabilidad
-ls     # metrics-generator.yaml  prometheus-rule-taskflow.yaml
+ls
+# app.py  load-generator.yaml  metrics-generator.yaml
+# prometheus-rule-taskflow.yaml  servicemonitor-taskflow.yaml
 ```
 
-### Qué expone la app
+El generador **sólo escribe en `/tmp/lab-observabilidad`**; no ejecuta
+`kubectl`, no aplica recursos y no instala paquetes. La aplicación usa
+`python:3.12-alpine` y únicamente la biblioteca estándar: no hay `pip install`
+en el arranque.
 
-| Métrica | Tipo | Labels | Descripción |
-|---|---|---|---|
-| `taskflow_http_requests_total` | Counter | `method`, `status` | Conteo de requests (`200` / `500`) |
-| `taskflow_http_duration_seconds` | Histogram | — | Latencia (buckets, + `sum`/`count`) |
+### Métricas y rutas
 
-Además emite **logs JSON** por stdout: `{"level": "ERROR|INFO", "path": ..., "status": ...}`.
-El error es intencional: `random.random() < 0.15` ⇒ **~15 % de 500** (umbral de la alerta: 10 %).
+| Ruta | Resultado | Efecto |
+|---|---|---|
+| `/tasks`, `/ok` | HTTP 200, demora aproximada de 50 ms | Incrementa Counter e Histogram; log `INFO` |
+| `/error` | HTTP 500, demora aproximada de 200 ms | Incrementa ambos; log `ERROR` |
+| `/metrics` | Exposición Prometheus | No altera las métricas de negocio |
+| `/healthz` | HTTP 200 | Readiness/liveness |
 
----
+Métricas expuestas:
 
-## 2. Paso 1 — desplegar la app instrumentada
+- `taskflow_http_requests_total{method,status}`: **Counter**.
+- `taskflow_http_duration_seconds_bucket{le}`: buckets acumulativos del
+  **Histogram**, incluido `le="+Inf"`.
+- `taskflow_http_duration_seconds_sum` y `_count`.
+
+Cada request de negocio emite un JSON como el siguiente (los valores varían):
+
+```json
+{"level":"ERROR","path":"/error","status":500,"duration_seconds":0.201}
+```
+
+## 3. Aplicación y endpoint de métricas
 
 ```bash
 kubectl apply -f metrics-generator.yaml
-kubectl -n taskflow-obs get deploy,pods,svc
-kubectl -n taskflow-obs wait --for=condition=Available deploy/taskflow-metrics-app --timeout=180s
+kubectl -n taskflow-obs rollout status deployment/taskflow-metrics-app --timeout=300s
+kubectl -n taskflow-obs get pods,svc,endpoints -o wide
 ```
 
-> ⚠️ El contenedor hace `pip install prometheus_client` en el arranque: tarda ~20-60 s
-> la primera vez (imagen base es `python:3.12-slim`, sin la librería).
-
-Verificar el endpoint de métricas (port-forward):
+No hace falta un port-forward persistente. El proxy de Services del API server
+permite consultar el endpoint directamente:
 
 ```bash
-kubectl -n taskflow-obs port-forward svc/taskflow-metrics-svc 8000:8000 &
-sleep 3
-curl -s http://localhost:8000/metrics | grep -E '^taskflow_(http_requests_total|http_duration_seconds)' | head -20
+kubectl get --raw \
+  /api/v1/namespaces/taskflow-obs/services/taskflow-metrics-svc:8000/proxy/metrics
 ```
 
-Salida esperada:
+Deben aparecer los `# TYPE` `counter` y `histogram`, ambas series de status
+`200` y `500` (inicialmente en cero) y los buckets. El endpoint estar disponible
+**no significa todavía que Prometheus lo esté scrapeando**.
 
+## 4. Anotaciones versus ServiceMonitor
+
+La plantilla del Pod contiene:
+
+```yaml
+prometheus.io/scrape: "true"
+prometheus.io/port: "8000"
+prometheus.io/path: "/metrics"
 ```
-# HELP taskflow_http_requests_total Total requests
-# TYPE taskflow_http_requests_total counter
-taskflow_http_requests_total{method="GET",status="200"} 3.0
-taskflow_http_requests_total{method="GET",status="500"} 1.0
-taskflow_http_duration_seconds_bucket{le="0.005"} 1.0
-...
-# HELP taskflow_http_duration_seconds ...
-```
 
-> Las anotaciones `prometheus.io/scrape/port/path` del Pod son **sólo un hint** para
-> el ServiceMonitor/PodMonitor o el scrape estático; verificá que tu Prometheus tenga
-> un `PodMonitor`/`ServiceMonitor` que los respete.
-
----
-
-## 3. Paso 2 — generar tráfico continuo
+Esas anotaciones no bastan para este stack. El descubrimiento real se aplica con:
 
 ```bash
-kubectl -n taskflow-obs run loadgen --rm -it \
-  --image=busybox:1.36 --restart=Never -- \
-  sh -c 'while true; do wget -qO- http://taskflow-metrics-svc:8000/tasks; sleep 0.2; done'
+kubectl apply -f servicemonitor-taskflow.yaml
+kubectl -n monitoring get servicemonitor taskflow-obs-servicemonitor -o yaml
 ```
 
-- `--rm -it` → el pod temporal se borra al salir (**Ctrl+C** para terminar).
-- Sin `sleep` suficiente, PromQL con ventana de 2 min no tiene datos.
+Hay tres selecciones diferentes que deben coincidir:
 
-Versión no bloqueante (otra terminal / background):
+1. `metadata.labels.release: monitoring`: permite que Prometheus cargue el
+   `ServiceMonitor`.
+2. `spec.namespaceSelector.matchNames: [taskflow-obs]`: busca Services fuera del
+   namespace `monitoring`, donde reside el objeto.
+3. `spec.selector.matchLabels`: selecciona el **Service** con
+   `app=taskflow-metrics-app,scrape=enabled`. Separadamente, el selector del
+   Service (`app=taskflow-metrics-app`) determina sus endpoints.
+
+El endpoint usa `port: http`; ese nombre debe existir en `Service.spec.ports`.
+La ruta `/metrics` y el intervalo de 15 segundos también se configuran allí.
+
+Consultar los targets activos mediante el API proxy:
 
 ```bash
-kubectl -n taskflow-obs run loadgen2 --rm --restart=Never --image=busybox:1.36 -- \
-  sh -c 'while true; do wget -qO- http://taskflow-metrics-svc:8000/tasks; sleep 0.2; done' &
+kubectl get --raw \
+  '/api/v1/namespaces/monitoring/services/monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/targets?state=active' \
+  | python3 -m json.tool
 ```
 
-Comprobar que el contador crece:
+Conviene filtrar por `labels.namespace="taskflow-obs"` y
+`labels.job="taskflow-metrics-svc"`. Se exige `health="up"` mediante polling;
+la creación del CR y la primera recarga/scrape de Prometheus son asíncronas.
+
+## 5. Tráfico controlado y regla de alerta
 
 ```bash
-kubectl -n taskflow-obs logs deploy/taskflow-metrics-app -f | head -20
-curl -s http://localhost:8000/metrics | grep 'requests_total{.*status="500"'
+kubectl apply -f prometheus-rule-taskflow.yaml
+kubectl apply -f load-generator.yaml
+kubectl -n taskflow-obs wait --for=condition=Ready pod/taskflow-loadgen --timeout=180s
 ```
 
----
+El helper es un único BusyBox con recursos limitados. Los HTTP 500 hacen que
+`wget` devuelve error, por eso el bucle usa `|| true` y continúa con el patrón
+controlado. La respuesta automática elimina este Pod al terminar y también lo
+intenta eliminar si sale por error.
 
-## 4. Paso 3 — PromQL en Grafana (Explore → datasource Prometheus)
-
-Levantá Grafana:
-
-```bash
-kubectl -n monitoring get svc | grep -i grafana
-kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
-# usuario admin / contraseña: kubectl -n monitoring get secret monitoring-grafana -o jsonpath="{.data.admin-password}" | base64 -d
-```
-
-Abrí **Explore** y elegí el datasource **Prometheus**. Consultas:
-
-### 4.1 — Tasa de errores (error rate)
+La regla se instala como `monitoring/taskflow-alerts`:
 
 ```promql
-sum(rate(taskflow_http_requests_total{status="500"}[2m]))
+sum(rate(taskflow_http_requests_total{namespace="taskflow-obs",job="taskflow-metrics-svc",status="500"}[1m]))
 /
-sum(rate(taskflow_http_requests_total[2m]))
+clamp_min(sum(rate(taskflow_http_requests_total{namespace="taskflow-obs",job="taskflow-metrics-svc"}[1m])), 0.000001)
+> 0.10
 ```
 
-**Si querés el % en pantalla**, multiplicá por 100:
+Debe permanecer por encima del umbral durante `for: 30s`. `clamp_min` sólo evita
+una división por cero; no fabrica tráfico ni errores. La label de alerta
+`lab=taskflow-obs` permite identificarla sin afectar otras alertas.
+
+## 6. Consultas PromQL
+
+Para usar el API proxy sin dejar procesos de port-forward:
+
+```bash
+prom_query() {
+  local encoded
+  encoded="$(python3 -c \
+    'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1],safe=""))' "$1")"
+  kubectl get --raw \
+    "/api/v1/namespaces/monitoring/services/monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query?query=$encoded"
+}
+```
+
+### 6.1 Proporción de errores
+
+```bash
+prom_query 'sum(rate(taskflow_http_requests_total{namespace="taskflow-obs",job="taskflow-metrics-svc",status="500"}[2m])) / sum(rate(taskflow_http_requests_total{namespace="taskflow-obs",job="taskflow-metrics-svc"}[2m]))'
+```
+
+La misma expresión en Grafana/Explore (datasource Prometheus) es:
 
 ```promql
-100 * (
-  sum(rate(taskflow_http_requests_total{status="500"}[2m]))
-  /
-  sum(rate(taskflow_http_requests_total[2m]))
+sum(rate(taskflow_http_requests_total{namespace="taskflow-obs",job="taskflow-metrics-svc",status="500"}[2m]))
+/
+sum(rate(taskflow_http_requests_total{namespace="taskflow-obs",job="taskflow-metrics-svc"}[2m]))
+```
+
+Con el patrón sostenido debe superar `0.10` y aproximarse a `0.25`. Para mostrar
+porcentaje se multiplica toda la división por `100`. La respuesta espera un
+valor estrictamente mayor que `0.10`; no considera una serie vacía como éxito.
+
+### 6.2 Latencia P95
+
+```promql
+histogram_quantile(
+  0.95,
+  sum by (le) (
+    rate(taskflow_http_duration_seconds_bucket{namespace="taskflow-obs",job="taskflow-metrics-svc"}[2m])
+  )
 )
 ```
 
-> Como el código falla el ~15 % del tiempo, esta curva debe fluctuar **por encima de
-> 0.10 (10 %)** ⇒ la alerta se va a disparar.
+`sum by (le)` agrega las series conservando la frontera de cada bucket, que es
+la label que necesita `histogram_quantile`. `rate` calcula el incremento por
+segundo dentro de la ventana; el cuantil resultante se expresa en segundos.
+También puede consultarse con `prom_query` usando la expresión en una sola línea.
 
-Versión con umbral para graficar (devuelve 1 = en alerta, 0 = ok):
-
-```promql
-(
-  sum(rate(taskflow_http_requests_total{status="500"}[2m]))
-  /
-  sum(rate(taskflow_http_requests_total[2m]))
-) > 0.10
-```
-
-### 4.2 — Latencia P95
+### 6.3 Estado del scrape
 
 ```promql
-histogram_quantile(0.95, sum by (le) (rate(taskflow_http_duration_seconds_bucket[2m])))
+up{namespace="taskflow-obs",job="taskflow-metrics-svc"}
 ```
 
-> ⚠️ **Sin `sum by (le)` no funciona**: `histogram_quantile` exige el vector agrupado
-> por `le`. El lab duerme `random.uniform(0.05, 0.4)`, así que el P95 debe quedar en el
-> rango **~0.35 – 0.40 s**.
+`1` indica scrape exitoso; `0` indica que el target fue descubierto pero el
+último scrape falló. Una serie ausente no equivale a `0`.
 
-Variantes útiles:
+## 7. Logs JSON en Loki/LogQL
 
-```promql
-# P50 y P99 en un solo gráfico
-histogram_quantile(0.50, sum by (le) (rate(taskflow_http_duration_seconds_bucket[2m])))
-histogram_quantile(0.99, sum by (le) (rate(taskflow_http_duration_seconds_bucket[2m])))
-
-# RPS totales
-sum(rate(taskflow_http_requests_total[2m]))
-
-# Proporción de errores por status (estado estable / stacked)
-sum by (status) (rate(taskflow_http_requests_total[2m]))
-```
-
-Si la serie sale vacía, bajá la ventana a `[1m]` o esperá ~2 min de datos:
-
-```promql
-up{job=~".*taskflow.*"}   # ¿scrapea algo con ese nombre?
-```
-
----
-
-## 5. Paso 4 — logs JSON en Loki (Explore → datasource Loki)
-
-```bash
-kubectl -n monitoring get svc | grep -i loki
-kubectl -n monitoring port-forward svc/monitoring-loki 3100:3100   # opcional, para inspección
-```
-
-En Grafana → **Explore** → datasource **Loki**:
+En Grafana/Explore, datasource Loki:
 
 ```logql
 {namespace="taskflow-obs"} | json | level="ERROR"
 ```
 
-Desglose:
+- `{namespace="taskflow-obs"}` selecciona streams por la label de Kubernetes.
+- `| json` extrae campos del contenido JSON.
+- `level="ERROR"` filtra el campo extraído; `level` no es una label del stream.
 
-| Fragmento | Qué hace |
-|---|---|
-| `{namespace="taskflow-obs"}` | *stream selector* (labels del Pod) |
-| `\| json` | parsea el stdout JSON a campos (`level`, `path`, `status`) |
-| `level="ERROR"` | filtro sobre el campo parseado |
+También se puede consultar Loki por su Service proxy con
+`/loki/api/v1/query_range`, codificando la consulta y usando `start`/`end` en
+nanosegundos. La respuesta automática hace esto con polling y cuenta valores,
+sin imprimir logs ni credenciales. Si no hay resultados, primero se prueba el
+selector `{namespace="taskflow-obs"}` para separar un problema de ingesta de un
+problema de parseo.
 
-Útiles:
+## 8. Alerta en Prometheus y Alertmanager
 
-```logql
-{namespace="taskflow-obs"} | json                    # todos, con campos expandidos
-{namespace="taskflow-obs"} | json | path="/error"     # sólo /error
-{namespace="taskflow-obs"} | json | line_format "{{.level}} {{.status}} {{.path}}"
-{namespace="taskflow-obs"} | json | status="500"      # por status
-{namespace="taskflow-obs"} |~ "(?i)error"             # grep sobre la línea cruda
+En Prometheus, la alerta pendiente aparece en `ALERTS` con
+`alertstate="pending"`; después del `for` debe quedar:
+
+```promql
+ALERTS{alertname="TaskFlowHighErrorRate",alertstate="firing",lab="taskflow-obs"}
 ```
-
-Sin el `| json`, `level="ERROR"` da error o cero resultados, porque `level` **no es
-un label de Kubernetes**, es contenido del log.
-
-Si Loki no tiene datos, revisá el scrape del log:
 
 ```bash
-kubectl -n monitoring logs deploy/monitoring-promtail -c promtail --tail=20 2>/dev/null \
- || kubectl -n monitoring logs daemonset/promtail --tail=20
+prom_query 'ALERTS{alertname="TaskFlowHighErrorRate",alertstate="firing",lab="taskflow-obs"}'
 ```
 
----
-
-## 6. Paso 5 — alerta en Alertmanager
+La recepción en Alertmanager se comprueba por su API v2:
 
 ```bash
-kubectl apply -f prometheus-rule-taskflow.yaml
-kubectl -n monitoring get prometheusrule taskflow-alerts
-kubectl -n monitoring get prometheusrule taskflow-alerts -o yaml | grep -A12 'spec:'
+kubectl get --raw \
+  /api/v1/namespaces/monitoring/services/monitoring-kube-prometheus-alertmanager:9093/proxy/api/v2/alerts \
+  | python3 -m json.tool
 ```
 
-Regla aplicada:
+Debe existir una alerta con `alertname=TaskFlowHighErrorRate`,
+`lab=taskflow-obs` y `status.state=active`. Que aparezca en la UI no implica que
+haya un receptor externo configurado; este lab verifica la llegada a
+Alertmanager, no envía notificaciones ni modifica receivers.
 
-```yaml
-alert: TaskFlowHighErrorRate
-expr: |
-  sum(rate(taskflow_http_requests_total{status="500"}[2m]))
-  /
-  sum(rate(taskflow_http_requests_total[2m])) > 0.10
-for: 1m
-labels: { severity: critical }
-annotations:
-  summary: "Tasa de errores HTTP 500 superior al 10% en TaskFlow"
-```
+## 9. Respuesta automática
 
-### Verificar que Prometheus la cargó
+Desde la raíz del repositorio:
 
 ```bash
-kubectl -n monitoring port-forward svc/monitoring-prometheus 9090:9090 &
+bash soluciones/04_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh
 ```
 
-- UI → **Status → Rules**: debe figurar `taskflow.rules` → `TaskFlowHighErrorRate`
-- API:
+La respuesta genera los archivos si faltan, aplica únicamente los recursos del
+lab y usa rollout/readiness más polling con timeouts para comprobar:
+
+- esquema Counter/Histogram y HTTP 500 directos;
+- target activo, `health=up` y métrica `up`;
+- Counter presente en Prometheus, error rate `> 0.10` y P95 positivo;
+- resultados de `{namespace="taskflow-obs"} | json | level="ERROR"`;
+- `TaskFlowHighErrorRate` firing y activa en Alertmanager;
+- eliminación del helper de tráfico.
+
+No hay esperas cortas asumidas como suficientes ni validaciones basadas en una
+probabilidad. Cualquier timeout o verificación falsa produce salida distinta de
+cero. Los objetos del stack compartido sólo se leen mediante sus APIs.
+
+## 10. Limpieza
 
 ```bash
-curl -s http://localhost:9090/api/v1/rules | python3 -m json.tool | grep -A6 TaskFlow
-curl -s 'http://localhost:9090/api/v1/query?query=ALERTS' | python3 -m json.tool
+bash cleanup/04_observabilidad/01_lab_metricas_prometheus_y_caos.cleanup.sh
 ```
 
-Esperá `for: 1m` con tráfico corriendo y:
+El cleanup es idempotente, espera cada borrado y verifica la guarda
+`taskflow.io/lab=observabilidad-01`. Elimina sólo:
 
-```bash
-curl -s 'http://localhost:9090/api/v1/query?query=ALERTS{alertname="TaskFlowHighErrorRate"}' | python3 -m json.tool
-# → "value": [..., "firing"]
-```
+- `monitoring/taskflow-obs-servicemonitor` (`ServiceMonitor`);
+- `monitoring/taskflow-alerts` (`PrometheusRule`);
+- el helper y el namespace `taskflow-obs` con sus recursos;
+- `/tmp/lab-observabilidad`.
 
-### Verificar en Alertmanager
-
-```bash
-kubectl -n monitoring get svc | grep -i alertmanager
-kubectl -n monitoring port-forward svc/monitoring-alertmanager 9093:9093
-```
-
-Abrí `http://localhost:9093` → debe aparecer **TaskFlowHighErrorRate [critical]**.
-
-Si querés confirmar por CLI:
-
-```bash
-kubectl -n monitoring exec -it deploy/monitoring-alertmanager -- \
-  wget -qO- http://localhost:9093/api/v2/alerts | python3 -m json.tool
-```
-
-### Verificar por logs del sender (si no hay webhook configurado)
-
-```bash
-kubectl -n monitoring logs deploy/monitoring-kube-prometheus-operator --tail=50
-kubectl -n monitoring get prometheusrule -A
-```
-
-> Sin un receiver (`webhook_configs` / `email_configs`) en la `AlertmanagerConfig`,
-> la alerta **se muestra** en la UI pero no se envía a ningún canal. Para Slack/PagerDuty
-> creá un `AlertmanagerConfig` (CRD de la v2) o editá el secreto de configuración.
-
-### Probar la alerta a mano (sin esperar al tráfico)
-
-```bash
-# Escala de tráfico al máximo para dispararla rápido
-kubectl -n taskflow-obs scale deploy/taskflow-metrics-app --replicas=2
-# ...o provocá la ruta de error forzada
-kubectl -n taskflow-obs run hit --rm -it --restart=Never --image=busybox:1.36 -- \
-  sh -c 'while true; do wget -qO- http://taskflow-metrics-svc:8000/error; done'
-```
-
----
-
-## 7. Checklist de la consigna
-
-- [x] App instrumentada con `prometheus_client` desplegada
-- [x] Métricas: Counter (`..._requests_total`) + Histogram (`..._duration_seconds`)
-- [x] Logs JSON estructurados emitidos por stdout
-- [x] Tráfico continuo desde un Pod efímero
-- [x] PromQL de error rate y de latencia P95
-- [x] LogQL con `| json` y filtro `level="ERROR"`
-- [x] `PrometheusRule` aplicado y `TaskFlowHighErrorRate` en Alertmanager
-
----
-
-## 8. Errores comunes
-
-| Problema | Causa | Solución |
-|---|---|---|
-| `no matches for kind "PrometheusRule"` | Falta la CRD de kube-prometheus-stack | Instalá el chart primero |
-| `error querying Prometheus: no Prometheus container found` | Port-forward al svc incorrecto | `kubectl -n monitoring get svc` y verificá el nombre |
-| `histogram_quantile` devuelve `NaN` | Falta `sum by (le)` | Agrupá siempre por `le` |
-| Query vacía en Prometheus | La app no expone `/metrics` o no hay tráfico | `curl localhost:8000/metrics` + `loadgen` |
-| Loki sin resultados | Falta `\| json`, o Promtail no scrapea | Probá `{namespace="taskflow-obs"}` solo |
-| La alerta no aparece en Alertmanager | `for: 1m` + falta tráfico / `release` label | Esperá 2 min con el `loadgen` activo |
-| `pip install` al inicio y CrashLoop | Red del clúster o PyPI lento | Revisá `kubectl logs` del pod; esperá el primer pull |
-
----
-
-## 9. Limpieza
-
-```bash
-kubectl -n taskflow-obs delete -f metrics-generator.yaml --ignore-not-found
-kubectl -n monitoring delete -f prometheus-rule-taskflow.yaml --ignore-not-found
-kubectl -n taskflow-obs delete ns taskflow-obs --ignore-not-found --wait=false
-cd /
-rm -rf /tmp/lab-observabilidad
-```
+Nunca elimina Prometheus, Alertmanager, Grafana, Loki, otros namespaces ni otros
+`ServiceMonitor`/`PrometheusRule`. Si un objeto con el mismo nombre no tiene la
+guarda de propiedad, lo preserva y reporta el problema.

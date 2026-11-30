@@ -25,7 +25,13 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 * `09_lab_mariadb_statefulset_y_pvc.sh`: MariaDB con `StatefulSet`, Service headless y `PersistentVolumeClaim`; persistencia de datos al recrear el Pod.
 
 ### 4. Observabilidad (`scripts/04_observabilidad/`)
-* `01_lab_metricas_prometheus_y_caos.sh`: Despliega un generador Python con `prometheus_client` (métricas Counter e Histogram + logs JSON), tráfico continuo, consultas PromQL/LogQL y regla de alerta en Alertmanager.
+* `01_lab_metricas_prometheus_y_caos.sh`: Instrumentación Python con Counter/Histogram y logs JSON, scraping real, tráfico controlado, PromQL/LogQL y alerta en Alertmanager.
+* `02_lab_servicemonitor_y_descubrimiento.sh`: Descubrimiento de objetivos con `ServiceMonitor`, endpoints, targets activos y métrica `up`.
+* `03_lab_promql_recording_rules_y_slo.sh`: Recording rules, tasas de requests/errores, SLO y consumo de error budget con PromQL.
+* `04_lab_alertmanager_rutas_silencios_e_inhibicion.sh`: Ruteo y agrupación en Alertmanager, silencios acotados e inhibición entre alertas.
+* `05_lab_loki_logql_y_metricas_de_logs.sh`: Logs JSON, filtros LogQL, campos parseados y métricas derivadas de logs en Loki.
+* `06_lab_grafana_dashboards_como_codigo.sh`: Dashboards provisionados como código mediante ConfigMaps y sidecar de Grafana.
+* `07_lab_opentelemetry_trazas_y_tempo.sh`: Spans y trazas con OpenTelemetry, exportación OTLP a Tempo y consulta por `trace_id`.
 
 ### 5. Ansible (`scripts/05_ansible/`)
 * `01_lab_generar_proyecto_ansible_debian.sh`: Crea una estructura completa de Roles (`debian_hardening` y `taskflow_deploy`), plantillas Jinja2 con *Ansible Facts*, cifrado con `ansible-vault`, validación con `ansible-lint` y prueba de idempotencia (`changed=0`).
