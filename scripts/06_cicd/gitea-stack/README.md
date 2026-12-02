@@ -69,13 +69,29 @@ entorno aislado del lab. El lab 03 usa además `registry:2` en `127.0.0.1:5000`.
 
 ## Grabación
 
-La ejecución idempotente del setup quedó grabada en:
+La demostración del setup quedó grabada en:
 
 ```text
 /home/devops/devops-taskflow-tools/recordings/00_setup_gitea_local.cast
 ```
 
-Reproducir:
+Muestra el stack ya levantado, dos pasadas idénticas del setup (sin duplicados),
+la verificación del runner y del repositorio base, y los permisos `0600` del archivo
+de credenciales. La corrida real dura menos de un segundo; el script agrega pausas
+de 1,2 s entre pasos para que la grabación sea legible. No contiene tokens ni contraseñas.
+
+Regenerarla:
+
+```bash
+/home/devops/devops-taskflow-tools/venvs/asciinema/bin/asciinema rec \
+  --overwrite \
+  --title "Gitea Actions local - 00 setup (idempotente)" \
+  --cols 100 --rows 30 \
+  --command /home/devops/devops-taskflow-tools/recordings/record-00.sh \
+  /home/devops/devops-taskflow-tools/recordings/00_setup_gitea_local.cast
+```
+
+Reproducirla:
 
 ```bash
 /home/devops/devops-taskflow-tools/venvs/asciinema/bin/asciinema play \
