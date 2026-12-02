@@ -1,0 +1,17 @@
+runner:
+  capacity: 2
+  timeout: 30m
+  shutdown_timeout: 15s
+  labels:
+    - ubuntu-latest:docker://docker.gitea.com/runner-images:ubuntu-latest
+    - linux:docker://docker.gitea.com/runner-images:ubuntu-latest
+    - lab-host:host
+
+container:
+  # En DinD, "host" es el namespace del contenedor runner, no el host físico.
+  # Así los jobs alcanzan Gitea y registry en la red Compose sin docker.sock.
+  network: host
+  privileged: false
+
+log:
+  level: info

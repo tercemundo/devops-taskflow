@@ -1,0 +1,6 @@
+{
+  "insecure-registries": [
+    "gitea:3000",
+    "registry:5000"
+  ]
+}

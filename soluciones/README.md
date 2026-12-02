@@ -95,10 +95,19 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 |---|---|---|---|---|
 | 01 | `01_lab_generar_proyecto_ansible_debian.sh` | [01_lab_generar_proyecto_ansible_debian.md](05_ansible/01_lab_generar_proyecto_ansible_debian.md) | — | — |
 
-### 6. CI/CD — `scripts/06_cicd/` *(pendiente)*
+### 6. Gitea Actions / CI-CD — `scripts/06_cicd/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| — | GitHub Actions (secretos, workflows, runs) | — | — | — |
+| 01 | `01_lab_ci_basico_workflows_y_tests.sh` | [01_lab_ci_basico_workflows_y_tests.md](06_cicd/01_lab_ci_basico_workflows_y_tests.md) | [answers](06_cicd/01_lab_ci_basico_workflows_y_tests.answers.sh) | [cleanup](../cleanup/06_cicd/01_lab_ci_basico_workflows_y_tests.cleanup.sh) |
+| 02 | `02_lab_docker_build_y_push_dockerhub.sh` | [02_lab_docker_build_y_push_dockerhub.md](06_cicd/02_lab_docker_build_y_push_dockerhub.md) | [answers](06_cicd/02_lab_docker_build_y_push_dockerhub.answers.sh) | [cleanup](../cleanup/06_cicd/02_lab_docker_build_y_push_dockerhub.cleanup.sh) |
+| 03 | `03_lab_docker_build_y_push_ghcr.sh` | [03_lab_docker_build_y_push_ghcr.md](06_cicd/03_lab_docker_build_y_push_ghcr.md) | [answers](06_cicd/03_lab_docker_build_y_push_ghcr.answers.sh) | [cleanup](../cleanup/06_cicd/03_lab_docker_build_y_push_ghcr.cleanup.sh) |
+| 04 | `04_lab_runners_github_hosted_y_self_hosted.sh` | [04_lab_runners_github_hosted_y_self_hosted.md](06_cicd/04_lab_runners_github_hosted_y_self_hosted.md) | [answers](06_cicd/04_lab_runners_github_hosted_y_self_hosted.answers.sh) | [cleanup](../cleanup/06_cicd/04_lab_runners_github_hosted_y_self_hosted.cleanup.sh) |
+| 05 | `05_lab_gh_cli_workflows_secretos_y_variables.sh` | [05_lab_gh_cli_workflows_secretos_y_variables.md](06_cicd/05_lab_gh_cli_workflows_secretos_y_variables.md) | [answers](06_cicd/05_lab_gh_cli_workflows_secretos_y_variables.answers.sh) | [cleanup](../cleanup/06_cicd/05_lab_gh_cli_workflows_secretos_y_variables.cleanup.sh) |
+| 06 | `06_lab_marketplace_actions_y_supply_chain.sh` | [06_lab_marketplace_actions_y_supply_chain.md](06_cicd/06_lab_marketplace_actions_y_supply_chain.md) | [answers](06_cicd/06_lab_marketplace_actions_y_supply_chain.answers.sh) | [cleanup](../cleanup/06_cicd/06_lab_marketplace_actions_y_supply_chain.cleanup.sh) |
+
+> Los 6 `.answers.sh` fueron ejecutados con Gitea 28.4.0 y runner 5-dind, incluidos
+> workflows reales de CI y Docker. Los cleanups fueron probados dos veces consecutivas;
+> Gitea, sus runners y los artefactos remotos se conservan salvo opt-in explícito.
 
 ---
 
@@ -117,6 +126,9 @@ Cada ejercicio tiene su `.cleanup.sh` en `cleanup/<mod>/`.
 - ❌ **Nunca** borra el material del curso: nada de `scripts/`, `soluciones/`,
   `cleanup/` — ni ningún `.sh` ni `.md`.
 - Antes de borrar, muestra **qué** va a eliminar (ruta, tamaño, contenido).
+- 🌐 En CI/CD, las publicaciones externas o del servidor Gitea local (imágenes, repos,
+  runs, variables y secretos) se conservan por defecto. Su eliminación requiere autenticación
+  y una opción live explícita, separada de la limpieza local, documentada en cada ejercicio.
 - Guarda de seguridad: si la ruta no es `/tmp/lab-*` (o la esperada por el ejercicio),
   aborta sin tocar nada.
 - Deja el sistema en el estado previo: aborta `rebase`, `bisect reset`,

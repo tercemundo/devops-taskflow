@@ -35,3 +35,12 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 
 ### 5. Ansible (`scripts/05_ansible/`)
 * `01_lab_generar_proyecto_ansible_debian.sh`: Crea una estructura completa de Roles (`debian_hardening` y `taskflow_deploy`), plantillas Jinja2 con *Ansible Facts*, cifrado con `ansible-vault`, validación con `ansible-lint` y prueba de idempotencia (`changed=0`).
+
+### 6. Gitea Actions / CI-CD (`scripts/06_cicd/`)
+* `00_setup_gitea_local.sh`: Stack local con Gitea 28.4.0, runner 5-dind aislado, red dedicada y credenciales ficticias fuera del repo.
+* `01_lab_ci_basico_workflows_y_tests.sh`: Workflows `.gitea/workflows`, jobs, steps, triggers, permisos y tests Python.
+* `02_lab_docker_build_y_push_dockerhub.sh`: Build, tags y publicación en Gitea Container Registry, con apéndice comparativo de DockerHub.
+* `03_lab_docker_build_y_push_ghcr.sh`: Build, push y pull contra un `registry:2` local; comparación DockerHub/GHCR/Gitea.
+* `04_lab_runners_github_hosted_y_self_hosted.sh`: Workers con `act_runner`, labels, Docker-in-Docker aislado y ejecución host controlada.
+* `05_lab_gh_cli_workflows_secretos_y_variables.sh`: API de Gitea y Tea CLI para repos, runs, variables y secretos ficticios.
+* `06_lab_marketplace_actions_y_supply_chain.sh`: Compatibilidad Gitea/GitHub, acciones locales, `builtin:checkout`, tags versus SHA y permisos mínimos.

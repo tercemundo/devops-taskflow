@@ -1,0 +1,66 @@
+name: taskflow-gitea
+
+services:
+  gitea:
+    image: gitea/gitea:28.4.0
+    container_name: taskflow-gitea-server
+    restart: unless-stopped
+    environment:
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__server__ROOT_URL: http://gitea:3000/
+      GITEA__server__DOMAIN: gitea
+      GITEA__server__SSH_DOMAIN: gitea
+      GITEA__server__HTTP_PORT: "3000"
+      GITEA__server__SSH_PORT: "2222"
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__actions__ENABLED: "true"
+      GITEA__actions__DEFAULT_ACTIONS_URL: self
+      GITEA__packages__ENABLED: "true"
+      GITEA__log__LEVEL: Info
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:2222:2222"
+    volumes:
+      - taskflow-gitea-data:/data
+    networks:
+      - actions
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
+  runner:
+    image: gitea/runner:5-dind
+    container_name: taskflow-gitea-runner
+    restart: unless-stopped
+    privileged: true
+    depends_on:
+      gitea:
+        condition: service_healthy
+    environment:
+      CONFIG_FILE: /config.yaml
+      GITEA_INSTANCE_URL: http://gitea:3000
+      GITEA_RUNNER_REGISTRATION_TOKEN: "${GITEA_RUNNER_REGISTRATION_TOKEN}"
+      GITEA_RUNNER_NAME: taskflow-docker-01
+      GITEA_RUNNER_LABELS: "ubuntu-latest:docker://docker.gitea.com/runner-images:ubuntu-latest,linux:docker://docker.gitea.com/runner-images:ubuntu-latest,lab-host:host"
+      GITEA_MAX_REG_ATTEMPTS: "60"
+    volumes:
+      - ./runner-config.yaml:/config.yaml:ro
+      - ./runner-daemon.json:/etc/docker/daemon.json:ro
+      - taskflow-gitea-runner-data:/data
+      - taskflow-gitea-runner-docker:/var/lib/docker
+    networks:
+      - actions
+
+networks:
+  actions:
+    name: taskflow-gitea-actions-net
+    driver: bridge
+
+volumes:
+  taskflow-gitea-data:
+  taskflow-gitea-runner-data:
+  taskflow-gitea-runner-docker:
