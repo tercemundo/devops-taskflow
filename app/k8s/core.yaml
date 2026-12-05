@@ -1,0 +1,287 @@
+# TaskFlow en Kubernetes: MariaDB + backend + audit-worker + frontend
+# Todo en el namespace taskflow-app. El Secret se crea aparte (lab 03):
+#   kubectl create secret generic db-credentials -n taskflow-app ...
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+data:
+  # El backend habla con el audit-worker por el nombre del Service.
+  AUDIT_URL: "http://audit-worker:8001"
+  DB_HOST: "mariadb"
+  DB_NAME: "taskflow"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariadb
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  clusterIP: None          # headless: el DNS estable es mariadb.taskflow-app.svc
+  selector:
+    app: mariadb
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mariadb
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  serviceName: mariadb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mariadb
+  template:
+    metadata:
+      labels:
+        app: mariadb
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+        - name: mariadb
+          image: mariadb:11.4
+          ports:
+            - name: mysql
+              containerPort: 3306
+          envFrom:
+            # Las 4 credenciales vienen del Secret, nunca del manifiesto.
+            - secretRef:
+                name: db-credentials
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+          readinessProbe:
+            exec:
+              command: ["healthcheck.sh", "--connect", "--innodb_initialized"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            exec:
+              command: ["healthcheck.sh", "--connect", "--innodb_initialized"]
+            initialDelaySeconds: 40
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-api
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  selector:
+    app: backend-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-api
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: backend-api
+    spec:
+      containers:
+        - name: backend-api
+          # La imagen se fija por tag en el lab; en el CI se reemplaza por el
+          # tag con el SHA del commit (inmutabilidad).
+          image: taskflow-cicd-registry:5000/taskflow-api:1.0.0
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: app-config
+          env:
+            # Credenciales por Secret: nunca en el ConfigMap.
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: {name: db-credentials, key: MARIADB_USER}
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef: {name: db-credentials, key: MARIADB_PASSWORD}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-worker
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  selector:
+    app: audit-worker
+  ports:
+    - name: http
+      port: 8001
+      targetPort: 8001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-worker
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: audit-worker
+  template:
+    metadata:
+      labels:
+        app: audit-worker
+    spec:
+      containers:
+        - name: audit-worker
+          image: taskflow-cicd-registry:5000/taskflow-audit:1.0.0
+          ports:
+            - name: http
+              containerPort: 8001
+          readinessProbe:
+            httpGet: {path: /health/live, port: http}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: taskflow-cicd-registry:5000/taskflow-web:1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: {path: /, port: http}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /, port: http}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi

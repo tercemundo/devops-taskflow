@@ -1,2 +1,9 @@
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
+
+# Dependencias de test. TestClient de FastAPI (starlette) necesita httpx.
+# pytest corre los tests del servicio. Se declaran acá para que el job de CI
+# las instale con el mismo requirements.txt que el runtime: si el CI necesita
+# algo que el Dockerfile no instala, el test miente.
+pytest==8.3.3
+httpx==0.27.2

@@ -1,0 +1,15 @@
+# Artefactos de build y entornos virtuales: nunca se versionan.
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Reportes de test generados por los labs.
+pytest-*.txt
+
+# Credenciales y estado local de los escenarios (por si algo queda en app/).
+*.env
+!gitea.env.example

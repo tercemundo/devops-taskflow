@@ -1,0 +1,27 @@
+# ============================================================================
+# Capa de exposición: Ingress con Traefik (ingressClassName 'traefik' del k3d).
+# Se aplica DESPUÉS de core.yaml (lab 04). El frontend sirve la SPA y hace
+# proxy de /api/ al backend, así que el Ingress apunta sólo al frontend.
+# ============================================================================
+# Ingress con Traefik (el ingressClassName del clúster k3d).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: taskflow
+  namespace: taskflow-app
+  labels:
+    taskflow.io/lab-owner: 10_app_integrador
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: taskflow.local
+      http:
+        paths:
+          # El frontend sirve la SPA y hace proxy de /api/ al backend.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 8080

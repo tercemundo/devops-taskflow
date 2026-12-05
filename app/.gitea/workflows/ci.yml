@@ -1,0 +1,110 @@
+name: taskflow-ci
+
+# CI del monorepo: corre los tests de cada servicio en paralelo.
+# Se dispara en push, en pull request y a mano.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ gitea.workflow }}-${{ gitea.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend-api · pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar el repositorio
+        uses: builtin:checkout
+
+      - name: Versión de Python del runner
+        shell: bash
+        run: python3 --version
+
+      - name: Instalar dependencias
+        shell: bash
+        working-directory: app/backend-api
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --upgrade pip
+          .venv/bin/pip install --quiet -r requirements.txt
+
+      - name: Ejecutar tests
+        shell: bash
+        working-directory: app/backend-api
+        run: |
+          set -euo pipefail
+          .venv/bin/python -m pytest -q 2>&1 | tee pytest-backend.txt
+
+      - name: Reporte del job
+        if: always()
+        shell: bash
+        working-directory: app/backend-api
+        run: |
+          echo '--- resumen de pytest ---'
+          tail -5 pytest-backend.txt || true
+
+  audit:
+    name: audit-worker · pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar el repositorio
+        uses: builtin:checkout
+
+      - name: Instalar dependencias
+        shell: bash
+        working-directory: app/audit-worker
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --upgrade pip
+          .venv/bin/pip install --quiet -r requirements.txt
+
+      - name: Ejecutar tests
+        shell: bash
+        working-directory: app/audit-worker
+        run: |
+          set -euo pipefail
+          .venv/bin/python -m pytest -q 2>&1 | tee pytest-audit.txt
+
+      - name: Guardar el reporte
+        if: always()
+        shell: bash
+        working-directory: app/audit-worker
+        run: |
+          echo '--- resumen de pytest ---'
+          tail -5 pytest-audit.txt || true
+
+  frontend:
+    name: frontend · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar el repositorio
+        uses: builtin:checkout
+
+      - name: Node disponible en el runner
+        shell: bash
+        run: node --version || echo 'AVISO - node no esta en este runner'
+
+      - name: Instalar dependencias y compilar
+        shell: bash
+        working-directory: app/frontend
+        run: |
+          set -euo pipefail
+          if ! command -v npm >/dev/null 2>&1; then
+            echo "node/npm no disponible: se omite el build del frontend"
+            exit 0
+          fi
+          npm install --no-audit --no-fund
+          npm run build
+          test -f dist/index.html
+          echo "OK: dist/index.html generado"
