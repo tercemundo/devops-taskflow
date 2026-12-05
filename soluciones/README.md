@@ -109,6 +109,26 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 > workflows reales de CI y Docker. Los cleanups fueron probados dos veces consecutivas;
 > Gitea, sus runners y los artefactos remotos se conservan salvo opt-in explícito.
 
+### 7. Infrastructure as Code — `scripts/07_infraascode/`
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_lab_ansible_adhoc_inventario_y_playbook.sh` | [01_lab_ansible_adhoc_inventario_y_playbook.md](07_infraascode/01_lab_ansible_adhoc_inventario_y_playbook.md) | [answers](07_infraascode/01_lab_ansible_adhoc_inventario_y_playbook.answers.sh) | [cleanup](../cleanup/07_infraascode/01_lab_ansible_adhoc_inventario_y_playbook.cleanup.sh) |
+| 02 | `02_lab_terraform_estado_y_provider_kubernetes.sh` | [02_lab_terraform_estado_y_provider_kubernetes.md](07_infraascode/02_lab_terraform_estado_y_provider_kubernetes.md) | [answers](07_infraascode/02_lab_terraform_estado_y_provider_kubernetes.answers.sh) | [cleanup](../cleanup/07_infraascode/02_lab_terraform_estado_y_provider_kubernetes.cleanup.sh) |
+| 03 | `03_lab_terraform_kind_por_iac_y_namespace_prevent_destroy.sh` | [03_lab_terraform_kind_por_iac_y_namespace_prevent_destroy.md](07_infraascode/03_lab_terraform_kind_por_iac_y_namespace_prevent_destroy.md) | [answers](07_infraascode/03_lab_terraform_kind_por_iac_y_namespace_prevent_destroy.answers.sh) | [cleanup](../cleanup/07_infraascode/03_lab_terraform_kind_por_iac_y_namespace_prevent_destroy.cleanup.sh) |
+| 04 | `04_lab_terraform_modulos_outputs_y_destruccion_segura.sh` | [04_lab_terraform_modulos_outputs_y_destruccion_segura.md](07_infraascode/04_lab_terraform_modulos_outputs_y_destruccion_segura.md) | [answers](07_infraascode/04_lab_terraform_modulos_outputs_y_destruccion_segura.answers.sh) | [cleanup](../cleanup/07_infraascode/04_lab_terraform_modulos_outputs_y_destruccion_segura.cleanup.sh) |
+| 05 | `05_lab_ansible_roles_plantillas_y_factos.sh` | [05_lab_ansible_roles_plantillas_y_factos.md](07_infraascode/05_lab_ansible_roles_plantillas_y_factos.md) | [answers](07_infraascode/05_lab_ansible_roles_plantillas_y_factos.answers.sh) | [cleanup](../cleanup/07_infraascode/05_lab_ansible_roles_plantillas_y_factos.cleanup.sh) |
+| 06 | `06_lab_ansible_vault_idempotencia_y_lint.sh` | [06_lab_ansible_vault_idempotencia_y_lint.md](07_infraascode/06_lab_ansible_vault_idempotencia_y_lint.md) | [answers](07_infraascode/06_lab_ansible_vault_idempotencia_y_lint.answers.sh) | [cleanup](../cleanup/07_infraascode/06_lab_ansible_vault_idempotencia_y_lint.cleanup.sh) |
+
+> Los 6 `.answers.sh` fueron ejecutados de punta a punta en este host. Terraform
+> 1.17.3 se instala con SHA256 verificado de HashiCorp; el lab 02 nunca aplica nada,
+> el 03 crea y destruye únicamente `taskflow-iac-lab` (con `prevent_destroy`,
+> probado) y el 04 crea `taskflow-tf-mod-uno`. Los labs de Ansible corren en el
+> venv compartido `devops-taskflow-tools/venvs/ansible`; el 05 instala el paquete
+> `sl` con `become` y su cleanup sólo lo desinstala si el lab dejó su marca.
+> Los cleanups fueron probados dos veces consecutivas; los destructivos de
+> Kubernetes exigen `TERRAFORM_CLEANUP_CONFIRM=taskflow-infra`.
+> El cluster k3d `tf-lab`, el stack de Gitea y el monitoring **no se tocan**.
+
 ---
 
 **Nota:** `scripts/setup-debian.sh` **no** es un ejercicio, es el setup base del curso,
@@ -149,3 +169,4 @@ for c in cleanup/01_git/*.cleanup.sh; do bash "$c"; done
 | Observabilidad | clúster con kube-prometheus-stack, Grafana y Loki |
 | CI/CD | GitHub CLI (`gh`) autenticado + `act` (opcional, para correr workflows local) |
 | Ansible | `ansible-core`, `ansible-lint`, colección `community.general` |
+| Infrastructure as Code | `kubectl` + cluster k3d (labs 03–04); Terraform se instala solo (SHA256 de HashiCorp); Ansible en el venv compartido `devops-taskflow-tools/venvs/ansible`; `sudo` sin contraseña (lab 05) |

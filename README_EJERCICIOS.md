@@ -44,3 +44,11 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 * `04_lab_runners_github_hosted_y_self_hosted.sh`: Workers con `act_runner`, labels, Docker-in-Docker aislado y ejecución host controlada.
 * `05_lab_gh_cli_workflows_secretos_y_variables.sh`: API de Gitea y Tea CLI para repos, runs, variables y secretos ficticios.
 * `06_lab_marketplace_actions_y_supply_chain.sh`: Compatibilidad Gitea/GitHub, acciones locales, `builtin:checkout`, tags versus SHA y permisos mínimos.
+
+### 7. Infrastructure as Code (`scripts/07_infraascode/`)
+* `01_lab_ansible_adhoc_inventario_y_playbook.sh`: Inventario estático, comandos ad-hoc (`ping`/`setup`/`file`), playbook con `assert`/`file`/`copy`/`ping`, idempotencia (`changed=0`) y `ansible-lint` — sin sudo y sin red.
+* `02_lab_terraform_estado_y_provider_kubernetes.sh`: Estado de Terraform, provider de Kubernetes, ciclo `init` → `validate` → `plan` y lectura de un namespace existente con `data` source **sin aplicar nada**.
+* `03_lab_terraform_kind_por_iac_y_namespace_prevent_destroy.sh`: Cluster por IaC sólo en plan (`crear_cluster = false`), `apply` real de **un namespace** con `prevent_destroy = true` y reuso de namespaces existentes con `data` + `for_each`.
+* `04_lab_terraform_modulos_outputs_y_destruccion_segura.sh`: Módulo reutilizable (crea o reusa con `create`), outputs, `plan -destroy` como ensayo, `import` (`state rm` + `import`) y destrucción segura de lo que creó el lab.
+* `05_lab_ansible_roles_plantillas_y_factos.sh`: Roles, plantillas Jinja2 con facts, e **instalación real de un paquete del sistema operativo** (`apt` + `become: true`) con verificación por `dpkg` y marca de propiedad para la limpieza.
+* `06_lab_ansible_vault_idempotencia_y_lint.sh`: Variables cifradas con `ansible-vault`, bloques `block`/`rescue`/`always`, idempotencia estricta (`changed=0`) y lint con perfil `production`.
