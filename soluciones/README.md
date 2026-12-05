@@ -159,8 +159,9 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 |---|---|---|---|---|
 | 01 | `01_lab_vault_configuracion_servidor.sh` | [01_lab_vault_configuracion_servidor.md](09_hashicorp_vault/01_lab_vault_configuracion_servidor.md) | [answers](09_hashicorp_vault/01_lab_vault_configuracion_servidor.answers.sh) | [cleanup](../cleanup/09_hashicorp_vault/01_lab_vault_configuracion_servidor.cleanup.sh) |
 | 02 | `02_lab_vault_sellado_desellado_rekey.sh` | [02_lab_vault_sellado_desellado_rekey.md](09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.md) | [answers](09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.answers.sh) | [cleanup](../cleanup/09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.cleanup.sh) |
+| 03 | `03_lab_external_secrets_vault.sh` | [03_lab_external_secrets_vault.md](09_hashicorp_vault/03_lab_external_secrets_vault.md) | [answers](09_hashicorp_vault/03_lab_external_secrets_vault.answers.sh) | [cleanup](../cleanup/09_hashicorp_vault/03_lab_external_secrets_vault.cleanup.sh) |
 
-> Los dos `.answers.sh` fueron ejecutados de punta a punta: procesos locales de
+> Los dos primeros `.answers.sh` fueron ejecutados de punta a punta: procesos locales de
 > Vault 2.2.2 sobre `storage "file"`, sin cluster ni Docker. El 02 valida además
 > la barrier, el desellado incremental, el rekey y el auto-unseal `transit` contra
 > un segundo Vault (`edge`). Los cleanups validan cada PID por
@@ -168,6 +169,13 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 > `.taskflow-lab-owner` (se niegan a borrar un escenario ajeno). Nunca usan
 > `SIGKILL` automáticamente. Borrar con `VAULT_CLEANUP_CONFIRM=taskflow-vault`
 > (lab 01) o `=taskflow-vault-seal` (lab 02).
+>
+> El lab 03 es el que toca el clúster: instala Vault (chart 0.35.0) y
+> External Secrets Operator (2.15.0) en k3d y valida el ciclo completo
+> `SecretStore` → `ExternalSecret` → `Secret`, incluida la rotación y las fallas.
+> Su cleanup borra los `ExternalSecret` **antes** de desinstalar ESO (si no, los
+> namespaces quedan en `Terminating`) y borra los CRDs cluster-scoped.
+> `VAULT_CLEANUP_CONFIRM=taskflow-vault-eso`.
 
 ---
 
@@ -211,4 +219,4 @@ for c in cleanup/01_git/*.cleanup.sh; do bash "$c"; done
 | Ansible | `ansible-core`, `ansible-lint`, colección `community.general` |
 | Infrastructure as Code | `kubectl` + cluster k3d (labs 03–04); Terraform se instala solo (SHA256 de HashiCorp); Ansible en el venv compartido `devops-taskflow-tools/venvs/ansible`; `sudo` sin contraseña (lab 05) |
 | Helm y GitOps | clúster k3d `tf-lab` + `helm` + `kubectl`; labs 04–05 requieren el stack de Gitea del módulo 06 (`scripts/06_cicd/00_setup_gitea_local.sh`) |
-| HashiCorp Vault | `curl` + `python3` + `sha256sum`; nada más (Vault se descarga una vez y queda cacheado por SHA256 en `/tmp/opencode/vault-cache`) |
+| HashiCorp Vault | `curl` + `python3` + `sha256sum` (labs 01–02); `helm` + `kubectl` + clúster k3d `tf-lab` (lab 03) |

@@ -63,3 +63,4 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 ### 9. HashiCorp Vault (`scripts/09_hashicorp_vault/`)
 * `01_lab_vault_configuracion_servidor.sh`: `config.hcl` línea por línea, `operator init` (5 shares / threshold 3), desellado por API, motores `kv-v2` independientes, versionado, soft delete/undelete/destroy y métricas.
 * `02_lab_vault_sellado_desellado_rekey.sh`: La barrier (un Vault sellado no entrega nada ni con root token), desellado incremental con share repetida que no suma, **rekey** que invalida las llaves viejas y **auto-unseal** `seal "transit"` contra un segundo Vault.
+* `03_lab_external_secrets_vault.sh`: Vault en Kubernetes y **External Secrets Operator**: `SecretStore`, `ExternalSecret`, rotación automática por `refreshInterval`, fallas por token inválido o Vault sellado, `ClusterSecretStore` y `creationPolicy: Orphan`.

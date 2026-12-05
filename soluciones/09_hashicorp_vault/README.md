@@ -7,20 +7,27 @@ y desellado) y evitar el desellado manual con **auto-unseal** contra otro Vault.
 |---|---|---|---|---|
 | 01 | `01_lab_vault_configuracion_servidor` | `config.hcl`, `init` (5/3), `unseal`, motores `kv-v2`, versionado y `undelete` | `/tmp/lab-infra-vault` (8200) | `VAULT_CLEANUP_CONFIRM=taskflow-vault` |
 | 02 | `02_lab_vault_sellado_desellado_rekey` | barrier, desellado incremental, **rekey** y **auto-unseal `transit`** | `/tmp/lab-infra-vault-seal` (core 8200 / edge 8210) | `VAULT_CLEANUP_CONFIRM=taskflow-vault-seal` |
+| 03 | `03_lab_external_secrets_vault` | **Vault en Kubernetes + External Secrets Operator**: `SecretStore`, `ExternalSecret`, rotación y fallas | `/tmp/lab-infra-vault-eso` + `taskflow-vault`/`taskflow-eso`/`taskflow-eso-app` | `VAULT_CLEANUP_CONFIRM=taskflow-vault-eso` |
 
 ## Orden sugerido
 
-01 → 02. El lab 02 asume los conceptos del 01 (`init`, `unseal`, `kv-v2`).
+01 → 02 → 03. El 02 asume los conceptos del 01; el 03 usa Vault como fuente de
+secretos para el clúster y cierra el módulo con la integración real.
 
 ## Requisitos
 
-- `curl`, `python3`, `sha256sum`.
-- **Nada más**: sin cluster, sin Docker y sin red (el binario de Vault se
-  descarga una vez y queda cacheado por SHA256).
+- Labs 01–02: `curl`, `python3`, `sha256sum`. **Nada más**: sin cluster, sin
+  Docker y sin red (el binario de Vault se descarga una vez y queda cacheado por
+  SHA256).
+- Lab 03: clúster k3d `tf-lab` operativo + `helm` + `kubectl`.
 
 ```bash
+export PATH=/home/devops/devops-taskflow-tools/bin:$PATH
+export KUBECONFIG=/home/devops/devops-taskflow-tools/kubeconfig
+
 bash scripts/09_hashicorp_vault/01_lab_vault_configuracion_servidor.sh
 bash scripts/09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.sh
+bash scripts/09_hashicorp_vault/03_lab_external_secrets_vault.sh
 ```
 
 ### El binario: una descarga, muchas corridas
@@ -46,6 +53,15 @@ reutilizan y no vuelven a tocar la red.
   y el cleanup se niega a borrar un directorio ajeno. Sin el token sólo detiene
   los procesos.
 - `AUTOLAB=0` (lab 02) omite el bloque de auto-unseal, útil para iterar rápido.
+- **El lab 03 es el único que toca el cluster.** Crea `taskflow-vault`,
+  `taskflow-eso` y `taskflow-eso-app`, y marca los namespaces con
+  `taskflow.io/lab-owner` para que el cleanup no toque nada ajeno.
+- **El orden del cleanup del 03 es obligatorio:** primero los `ExternalSecret`
+  (tienen finalizers), después desinstalar ESO y borrar los CRDs. Al revés, los
+  namespaces quedan en `Terminating`.
+- **Trampa del token:** el archivo `state/app-token` no debe tener `\n` final.
+  ESO rechaza el token con *"contains non-printable characters"*. El generador lo
+  escribe con `sys.stdout.write`. Verificá con `wc -c`.
 
 ## Guías
 
