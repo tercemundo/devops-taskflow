@@ -1,80 +1,69 @@
-# Módulo 09 — HashiCorp Vault
+# Módulo 09 — HashiCorp Vault y gestión de secretos
 
-Gestión de secretos real: levantar un Vault, **entender la barrier** (sellado
-y desellado) y evitar el desellado manual con **auto-unseal** contra otro Vault.
+Tres laboratorios con **Vault real** (binario OSS 2.2.2, descargado y
+verificado por SHA256) y **External Secrets Operator 2.15.0** sobre el cluster
+k3d. La consigna del módulo: (1) cómo configurar Vault, (2) cómo sellar y
+desellar, (3) cómo consumir Vault desde Kubernetes con External Secrets.
 
-| # | Lab | Tema | Escenario | Cleanup |
-|---|---|---|---|---|
-| 01 | `01_lab_vault_configuracion_servidor` | `config.hcl`, `init` (5/3), `unseal`, motores `kv-v2`, versionado y `undelete` | `/tmp/lab-infra-vault` (8200) | `VAULT_CLEANUP_CONFIRM=taskflow-vault` |
-| 02 | `02_lab_vault_sellado_desellado_rekey` | barrier, desellado incremental, **rekey** y **auto-unseal `transit`** | `/tmp/lab-infra-vault-seal` (core 8200 / edge 8210) | `VAULT_CLEANUP_CONFIRM=taskflow-vault-seal` |
-| 03 | `03_lab_external_secrets_vault` | **Vault en Kubernetes + External Secrets Operator**: `SecretStore`, `ExternalSecret`, rotación y fallas | `/tmp/lab-infra-vault-eso` + `taskflow-vault`/`taskflow-eso`/`taskflow-eso-app` | `VAULT_CLEANUP_CONFIRM=taskflow-vault-eso` |
+| # | Ejercicio | Tema | Escenario |
+|---|---|---|---|
+| 01 | `01_lab_vault_configuracion_servidor` | `config.hcl`, init Shamir 5/3, unseal por API, motores kv-v2, versionado | `/tmp/lab-infra-vault` (proceso local, puerto 8200) |
+| 02 | `02_lab_vault_sellado_desellado_rekey` | barrier, desellado incremental, rekey, auto-unseal con transit | `/tmp/lab-infra-vault-seal` (DOS Vault locales, 8200 + 8210) |
+| 03 | `03_lab_external_secrets_vault` | ESO: SecretStore, ExternalSecret, rotación, fallos, ClusterSecretStore | cluster k3d: `taskflow-vault`, `taskflow-eso`, `taskflow-eso-app` (+ `taskflow-eso-cross`) |
+
+## Reglas del módulo
+
+- **Nada de secretos en el repo.** `init.json`, `app-token` y claves se
+  guardan con `0600` en el escenario y quedan en `.gitignore`; las respuestas
+  nunca imprimen tokens, llaves ni passwords (sólo longitudes y resultados de
+  comparaciones).
+- **Desellado por API, nunca CLI en scripts**: `vault operator unseal` exige
+  tty (`file descriptor 0 is not a terminal`) y en argv la llave queda en `ps`.
+- **`vault status` sale con exit 2 sellado**: en scripts, `-format=json` con
+  `|| true` y leer el campo `sealed`.
+- **Cleanups con token**: `VAULT_CLEANUP_CONFIRM=taskflow-vault` (lab 01),
+  `taskflow-vault-seal` (lab 02), `taskflow-vault-eso` (lab 03). Sin token
+  sólo detienen procesos / listan.
+- Los labs 01 y 02 no tocan el cluster ni Docker. El lab 03 crea sus propios
+  namespaces con la etiqueta `taskflow.io/lab-owner` y no toca nada más.
 
 ## Orden sugerido
 
-01 → 02 → 03. El 02 asume los conceptos del 01; el 03 usa Vault como fuente de
-secretos para el clúster y cierra el módulo con la integración real.
+1. **01** — qué es la barrier y la master key, Shamir, motores kv-v2.
+2. **02** — sellar/desellar en vivo, rotación de llaves y por qué existe el
+   auto-unseal (dos Vault: uno custodia, el otro se desella solo).
+3. **03** — del Vault al `Secret` de Kubernetes con ESO, rotación automática
+   y diagnóstico de fallos (token inválido, Vault sellado).
 
 ## Requisitos
 
-- Labs 01–02: `curl`, `python3`, `sha256sum`. **Nada más**: sin cluster, sin
-  Docker y sin red (el binario de Vault se descarga una vez y queda cacheado por
-  SHA256).
-- Lab 03: clúster k3d `tf-lab` operativo + `helm` + `kubectl`.
+- Labs 01 y 02: `curl`, `unzip`, `sha256sum`, `python3`. El binario de Vault
+  se descarga de `releases.hashicorp.com` y se verifica contra el SHA256
+  publicado; queda cacheado en `/tmp/opencode/vault-cache` para no re-descargar.
+- Lab 03: `kubectl`, `helm`, `curl`, `python3` y el cluster k3d del
+  entorno (`KUBECONFIG` apuntando al cluster). Instala charts pinneados
+  (`hashicorp/vault` 0.35.0, `external-secrets/external-secrets` 2.15.0) en
+  namespaces propios.
+
+## Documentación por ejercicio
+
+- [`01_lab_vault_configuracion_servidor.md`](01_lab_vault_configuracion_servidor.md)
+- [`02_lab_vault_sellado_desellado_rekey.md`](02_lab_vault_sellado_desellado_rekey.md)
+- [`03_lab_external_secrets_vault.md`](03_lab_external_secrets_vault.md)
+
+## Limpieza completa del módulo
 
 ```bash
-export PATH=/home/devops/devops-taskflow-tools/bin:$PATH
-export KUBECONFIG=/home/devops/devops-taskflow-tools/kubeconfig
+VAULT_CLEANUP_CONFIRM=taskflow-vault \
+  bash cleanup/09_hashicorp_vault/01_lab_vault_configuracion_servidor.cleanup.sh
 
-bash scripts/09_hashicorp_vault/01_lab_vault_configuracion_servidor.sh
-bash scripts/09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.sh
-bash scripts/09_hashicorp_vault/03_lab_external_secrets_vault.sh
+VAULT_CLEANUP_CONFIRM=taskflow-vault-seal \
+  bash cleanup/09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.cleanup.sh
+
+VAULT_CLEANUP_CONFIRM=taskflow-vault-eso \
+  bash cleanup/09_hashicorp_vault/03_lab_external_secrets_vault.cleanup.sh
 ```
 
-### El binario: una descarga, muchas corridas
-
-El primer uso baja `vault_2.2.2_linux_amd64.zip` (~178 MB) a
-`/tmp/opencode/vault-cache` y verifica el SHA256. Las corridas siguientes lo
-reutilizan y no vuelven a tocar la red.
-
-## Particularidades
-
-- **Todo es local.** Procesos en `127.0.0.1` sobre `storage "file"` y
-  `disable_mlock = true` (sin `IPC_LOCK` el server no arranca en el contenedor).
-- **Puertos fijos:** 8200/8201 para el core, 8210/8211 para el edge. Si algo más
-  ocupa 8200, los scripts fallan al arrancar: revisar con
-  `ss -ltnp | grep -E ':8200|:8210'`.
-- **Los `.answers.sh` son re-ejecutables.** El 01 reutiliza `init.json` si el
-  Vault ya está inicializado y resetea el secreto; el 02 cancela rekeys
-  pendientes, devuelve el edge a Shamir y regenera el escenario si `init.json`
-  no abre el `data/` actual.
-- **Las escrituras van por API** (`--data @archivo`), no `vault operator unseal`:
-  el CLI interactivo falla sin tty y deja las llaves en `argv`.
-- **Cleanup con guarda de propiedad:** cada escenario tiene `.taskflow-lab-owner`
-  y el cleanup se niega a borrar un directorio ajeno. Sin el token sólo detiene
-  los procesos.
-- `AUTOLAB=0` (lab 02) omite el bloque de auto-unseal, útil para iterar rápido.
-- **El lab 03 es el único que toca el cluster.** Crea `taskflow-vault`,
-  `taskflow-eso` y `taskflow-eso-app`, y marca los namespaces con
-  `taskflow.io/lab-owner` para que el cleanup no toque nada ajeno.
-- **El orden del cleanup del 03 es obligatorio:** primero los `ExternalSecret`
-  (tienen finalizers), después desinstalar ESO y borrar los CRDs. Al revés, los
-  namespaces quedan en `Terminating`.
-- **Trampa del token:** el archivo `state/app-token` no debe tener `\n` final.
-  ESO rechaza el token con *"contains non-printable characters"*. El generador lo
-  escribe con `sys.stdout.write`. Verificá con `wc -c`.
-
-## Guías
-
-Cada lab tiene su guía en `soluciones/09_hashicorp_vault/<lab>.md`, con la
-teoría, la salida real del flujo y una tabla de errores comunes.
-
-## Estado esperado al terminar
-
-```bash
-pgrep -af 'vault server' || echo 'sin servidores de lab'
-ls -d /tmp/lab-infra-vault /tmp/lab-infra-vault-seal 2>/dev/null || echo 'escenarios borrados'
-```
-
-Si corriste los cleanups con token, ningún escenario ni proceso de Vault debe
-quedar. Ningún otro servicio del host se ve afectado: los labs no tocan el
-cluster, Docker ni otros laboratorios.
+El cleanup del 03 borra los `ExternalSecret` **antes** de desinstalar ESO:
+tienen el finalizer `externalsecret-cleanup`, que sólo remueve el controlador;
+si se desinstala ESO primero, el namespace queda colgado en `Terminating`.

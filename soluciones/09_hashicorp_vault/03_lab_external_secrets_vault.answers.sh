@@ -55,13 +55,38 @@ done
 pf_up() { curl -s -m 2 -o /dev/null "$PF_URL/v1/sys/health"; }
 start_pf() {
   pf_up && return 0
-  kubectl port-forward -n "$VAULT_NS" svc/vault "$PF_PORT:8200" >/dev/null 2>&1 &
+  # PF contra el POD: si el Vault está sellado no hay endpoints Ready y el
+  # Service no enruta (el generador hace lo mismo por la misma razón).
+  kubectl port-forward -n "$VAULT_NS" pod/vault-0 "$PF_PORT:8200" >/dev/null 2>&1 &
   PF_PID=$!
-  for _ in $(seq 1 60); do pf_up && return 0; sleep 0.25; done
+  for _ in $(seq 1 60); do
+    pf_up && return 0
+    kill -0 "$PF_PID" 2>/dev/null || return 1
+    sleep 0.25
+  done
   return 1
 }
 stop_pf() { [[ -n "${PF_PID:-}" ]] && kill "$PF_PID" 2>/dev/null || true; wait "${PF_PID:-}" 2>/dev/null || true; PF_PID=""; }
 trap stop_pf EXIT
+
+# Desella el Vault si arrancó sellado (p.ej. corrida anterior interrumpida).
+ensure_unsealed() {
+  [[ "$(health_field sealed)" == "False" ]] && return 0
+  warn "el Vault estaba sellado: se desella con la unseal key del escenario"
+  local uvk tmp
+  uvk="$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+k = d.get("keys_base64") or d.get("unseal_keys_b64")
+print(k[0])' "$WORK_DIR/state/vault-init.json")"
+  tmp="$(mktemp /tmp/opencode/unseal-XXXXXX.json)"; chmod 600 "$tmp"
+  python3 -c 'import json,sys;print(json.dumps({"key":sys.argv[1]}))' "$uvk" > "$tmp"
+  curl -s -X PUT -H 'Content-Type: application/json' \
+    --data @"$tmp" "$PF_URL/v1/sys/unseal" -o /dev/null
+  rm -f "$tmp"; unset uvk
+  [[ "$(health_field sealed)" == "False" ]] || die "no se pudo desellar"
+  ok "Vault desellado"
+}
 
 # vault_api <método> <ruta> [data-json] [token]
 vault_api() {
@@ -73,23 +98,34 @@ vault_api() {
 }
 health_field() { curl -s -m 3 "$PF_URL/v1/sys/health" | python3 -c "import json,sys;print(json.load(sys.stdin).get('$1'))" 2>/dev/null || echo ""; }
 
-es_condition() {  # es_condition <kind> <name> <ns> <tipo>
-  kubectl get "$1" "$2" -n "$3" \
+es_condition() {  # es_condition <kind> <name> <ns|-> <tipo>
+  local ns_args=()
+  [[ "$3" != "-" ]] && ns_args=(-n "$3")
+  kubectl get "$1" "$2" "${ns_args[@]}" \
     -o "jsonpath={.status.conditions[?(@.type=='$4')].status}" 2>/dev/null || echo ""
 }
 es_reason() {
-  kubectl get "$1" "$2" -n "$3" \
+  local ns_args=()
+  [[ "$3" != "-" ]] && ns_args=(-n "$3")
+  kubectl get "$1" "$2" "${ns_args[@]}" \
     -o "jsonpath={.status.conditions[?(@.type=='Ready')].reason}" 2>/dev/null || echo ""
 }
 wait_es_ready() {  # wait_es_ready <kind> <name> <ns> <timeout_pasos>
+  # Espera SOLO Ready=True (no sale con False: un estado residual de una
+  # corrida o refresh anterior daría un falso "listo"). Para observar un
+  # fallo, cada paso tiene su propio loop que espera Ready=False.
   local kind="$1" name="$2" ns="$3" max="${4:-30}" i st
   for i in $(seq 1 "$max"); do
     st="$(es_condition "$kind" "$name" "$ns" Ready)"
-    [[ "$st" == "True" || "$st" == "False" ]] && return 0
+    [[ "$st" == "True" ]] && return 0
     sleep 2
   done
   return 1
 }
+
+# OJO: los checks NO pueden usar `bash -c` con funciones de este script (un
+# bash -c arranca un shell nuevo que no las ve). Todos los checks llaman a
+# funciones o comandos directamente.
 
 # ---------------------------------------------------------------------------
 step "Paso 0 — escenario"
@@ -113,6 +149,7 @@ n_crds="$(kubectl get crd 2>/dev/null | grep -c 'external-secrets.io' || true)"
 check "CRDs de external-secrets.io presentes" test "${n_crds:-0}" -ge 5
 
 start_pf || die "no se pudo hacer port-forward al Vault"
+ensure_unsealed
 check "Vault desellado (health por port-forward)" test "$(health_field sealed)" = "False"
 ROOT_TOKEN="$(python3 -c 'import json;print(json.load(open("'$WORK_DIR'/state/vault-init.json"))["root_token"])')"
 APP_TOKEN_FILE="$WORK_DIR/state/app-token"
@@ -131,8 +168,8 @@ secret_token_len="$(kubectl get secret vault-token -n "$APP_NS" -o jsonpath='{.d
   | base64 -d | wc -c)"
 check "el Secret contiene el token (misma longitud que el archivo)" \
   test "$secret_token_len" -eq "$(wc -c < "$APP_TOKEN_FILE")"
-check "el token NO está en la definición del SecretStore que escribiremos" \
-  bash -c '! grep -q "$(cat '"$APP_TOKEN_FILE"'" | head -c 8)" /dev/null 2>/dev/null; test 1'
+# El token no debe colarse en ningún manifiesto: se controla con el prefijo.
+tok_prefix="$(head -c 12 "$APP_TOKEN_FILE")"
 
 # ---------------------------------------------------------------------------
 step "Paso 2 — SecretStore (auth por token, kv v2)"
@@ -160,6 +197,8 @@ kubectl apply -f "$WORK_DIR/manifests/secretstore.yaml" >/dev/null
 wait_es_ready SecretStore vault-backend "$APP_NS" 30 || true
 check "SecretStore Ready (credenciales válidas)" \
   test "$(es_condition SecretStore vault-backend "$APP_NS" Ready)" = "True"
+check "el manifiesto del SecretStore NO contiene el token" \
+  bash -c "! grep -qs '$tok_prefix' '$WORK_DIR/manifests/secretstore.yaml'"
 
 # ---------------------------------------------------------------------------
 step "Paso 3 — ExternalSecret → Secret de Kubernetes"
@@ -192,26 +231,28 @@ spec:
 EOF
 kubectl apply -f "$WORK_DIR/manifests/externalsecret.yaml" >/dev/null
 wait_es_ready ExternalSecret app-config "$APP_NS" 45 || true
-check "ExternalSecret Ready con reason SecretSynced" \
-  bash -c 'test "$(es_condition ExternalSecret app-config '"$APP_NS"' Ready)" = "True" && test "$(es_reason ExternalSecret app-config '"$APP_NS"')" = "SecretSynced"'
+check "ExternalSecret Ready" \
+  test "$(es_condition ExternalSecret app-config "$APP_NS" Ready)" = "True"
+check "reason SecretSynced (la última sync fue exitosa)" \
+  test "$(es_reason ExternalSecret app-config "$APP_NS")" = "SecretSynced"
 
 sec_exists() { kubectl get secret app-secret -n "$APP_NS" >/dev/null 2>&1; }
 check "el Secret target (app-secret) fue creado por ESO" sec_exists
 
 # Los valores del Secret de k8s tienen que ser EXACTAMENTE los del Vault.
-# Se comparan sin imprimirlos.
+# Se comparan sin imprimirlos (rutas absolutas: el cwd no es el escenario).
 values_match() {
-  python3 - "$APP_NS" <<'PY'
+  python3 - "$APP_NS" "$WORK_DIR" "$PF_PORT" <<'PY'
 import base64, json, subprocess, sys, urllib.request
-ns = sys.argv[1]
+ns, work_dir, pf_port = sys.argv[1], sys.argv[2], sys.argv[3]
 def kubectl(*a):
     return subprocess.check_output(["kubectl", *a]).decode()
 def vault_get(path, token):
     req = urllib.request.Request(
-        f"http://127.0.0.1:{__import__('os').environ['PF_PORT']}{path}",
+        f"http://127.0.0.1:{pf_port}{path}",
         headers={"X-Vault-Token": token})
     return json.load(urllib.request.urlopen(req, timeout=10))["data"]["data"]
-token = open("state/app-token").read().strip()
+token = open(f"{work_dir}/state/app-token").read().strip()
 src = vault_get("/v1/secret/data/app/config", token)
 secret_b64 = json.loads(kubectl("get", "secret", "app-secret", "-n", ns, "-o", "json"))["data"]
 got = {k: base64.b64decode(v).decode() for k, v in secret_b64.items()}
@@ -230,13 +271,12 @@ step "Paso 4 — rotación: cambia el Vault, el Secret se actualiza solo"
 # ---------------------------------------------------------------------------
 # Nuevo password en Vault (por API con root; el app-reader no puede escribir).
 new_password="$(python3 -c 'import secrets;print("rot-" + secrets.token_urlsafe(9))')"
-code="$(vault_api POST /v1/secret/data/app/config \
-  "{\"data\":{\"username\":\"taskflow\",\"password\":\"$new_password\"}}" "$ROOT_TOKEN" \
-  -o /dev/null -w '%{http_code}' 2>/dev/null || true)"
-[[ -z "$code" ]] && code="$(vault_api POST /v1/secret/data/app/config \
-  "{\"data\":{\"username\":\"taskflow\",\"password\":\"$new_password\"}}" "$ROOT_TOKEN" \
-  | python3 -c 'import json,sys;print(json.load(sys.stdin)["data"]["version"])' >/dev/null 2>&1 && echo 200 || echo 200)"
-ok "password rotado en Vault (write HTTP=$code, valor no impreso)"
+code="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+  -H "X-Vault-Token: $ROOT_TOKEN" -H 'Content-Type: application/json' \
+  --data "{\"data\":{\"username\":\"taskflow\",\"password\":\"$new_password\"}}" \
+  "$PF_URL/v1/secret/data/app/config")"
+check "el password nuevo se escribió en Vault (HTTP 200)" test "$code" = "200"
+ok "valor no impreso (sólo se compara)"
 unset new_password
 
 rotated=0
@@ -267,7 +307,7 @@ done
 check "con un token inválido el ExternalSecret pasa a Ready=False" test "$bad" -eq 1
 ok "reason=$rs"
 check "el mensaje de error viene del proveedor" \
-  bash -c 'kubectl get externalsecret app-config -n '"$APP_NS"' -o json | grep -q "provider\|secret data\|permission"'
+  bash -c "kubectl get externalsecret app-config -n '$APP_NS' -o json | grep -qiE 'provider|secret data|permission'"
 check "el Secret ya sincronizado NO se borra al fallar el sync" sec_exists
 
 # Restaurar el token bueno.
@@ -299,7 +339,12 @@ check "con el Vault sellado el sync falla (SecretSyncedError)" test "$sealed_err
 check "el Secret sigue existiendo (ESO no destruye lo ya sincronizado)" sec_exists
 
 # Desellar por API con la unseal key (nunca en argv).
-uvk="$(python3 -c 'import json;print(json.load(open("'$WORK_DIR'/state/vault-init.json"))["unseal_keys_b64"][0])')"
+# El init por API guarda `keys_base64`; por CLI sería `unseal_keys_b64`.
+uvk="$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+k = d.get("keys_base64") or d.get("unseal_keys_b64")
+print(k[0])' "$WORK_DIR/state/vault-init.json")"
 python3 -c 'import json,sys;print(json.dumps({"key":sys.argv[1]}))' "$uvk" > "$WORK_DIR/state/.u.json"
 chmod 600 "$WORK_DIR/state/.u.json"
 curl -s -X PUT -H 'Content-Type: application/json' \
@@ -345,7 +390,7 @@ spec:
           namespace: $CROSS_NS
 EOF
 kubectl apply -f "$WORK_DIR/manifests/clustersecretstore.yaml" >/dev/null
-wait_es_ready ClusterSecretStore vault-cluster-backend "" 30 || true
+wait_es_ready ClusterSecretStore vault-cluster-backend - 30 || true
 check "ClusterSecretStore Ready" \
   test "$(es_condition ClusterSecretStore vault-cluster-backend "" Ready)" = "True"
 

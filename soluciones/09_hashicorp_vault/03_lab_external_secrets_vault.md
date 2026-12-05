@@ -1,97 +1,95 @@
 # Solución — `03_lab_external_secrets_vault.sh`
 
 **Script generador:** `scripts/09_hashicorp_vault/03_lab_external_secrets_vault.sh`
-**Escenario creado en:** `/tmp/lab-infra-vault-eso`
-**Tema:** llevar secretos de Vault a Kubernetes con **External Secrets
-Operator** (ESO), sin copiar credenciales a mano ni versionar `Secret`s en git.
+**Escenario creado en:** `/tmp/lab-infra-vault-eso` + cluster k3d
+**Tema:** **External Secrets Operator (ESO)**: llevar secretos de Vault a los
+`Secret` de Kubernetes sin copiarlos a mano (ni versionarlos en git).
 
-> **Alcance.** Todo ocurre en el clúster k3d `tf-lab`. Crea tres namespaces
-> (`taskflow-vault`, `taskflow-eso`, `taskflow-eso-app`), dos releases de Helm
-> (Vault y ESO) y un token acotado. No toca `monitoring`, `kube-system` ni otros
-> labs.
-> Cleanup con `VAULT_CLEANUP_CONFIRM=taskflow-vault-eso`.
+> **Alcance.** Tres namespaces: `taskflow-vault` (Vault standalone), `taskflow-eso`
+> (el operador) y `taskflow-eso-app` (la app que consume). Cleanup con
+> `VAULT_CLEANUP_CONFIRM=taskflow-vault-eso`.
 
 ---
 
 ## 1. El problema que resuelve ESO
 
-Los `Secret` de Kubernetes son **base64, no cifrado**: quien lea el objeto o el
-etcd los ve en claro. Y si el `Secret` vive en git, la credencial queda en el
-historial para siempre.
-
-ESO invierte el flujo: en git va **qué** leer (`ExternalSecret`), y el operador
-**materializa** el `Secret` en el clúster leyendo la fuente real (Vault).
+Kubernetes `Secret`s son **base64, no cifrado**: cualquiera con `get secrets`
+los lee. Vault los guarda cifrados, con TTL y auditoría. ESO es el puente:
 
 ```text
-   git (sin secretos)                clúster
-   ┌──────────────────┐        ┌─────────────────────────┐
-   │ ExternalSecret   │───────▶│ ESO controller          │
-   │  key: app/config │        │   │                     │
-   │  property: pass  │        │   ▼  lee por API        │
-   └──────────────────┘        │ Vault (secret/data/...) │
-                               │   │                     │
-   ┌──────────────────┐        │   ▼  escribe            │
-   │ SecretStore      │───────▶│ Secret app-secret       │
-   │  (cómo conectar) │        └─────────────────────────┘
-   └──────────────────┘
+   Vault (fuente de verdad)          cluster k8s
+   ┌──────────────────────┐          ┌──────────────────────────────┐
+   │ secret/app/config    │          │ ExternalSecret (en git)      │
+   │  username: taskflow  │◄─────────│   ↓ controla                 │
+   │  password: ●●●●●●●●● │   ESO    │ Secret app-secret (runtime)  │
+   └──────────────────────┘          │   ↑ monta el Deployment      │
+                                     └──────────────────────────────┘
 ```
 
-| Objeto | Rol | Va en git |
+| | `Secret` de k8s solo | Con ESO |
 |---|---|---|
-| `SecretStore` | **Cómo** conectar con Vault (URL, path, auth) | ✅ |
-| `ExternalSecret` | **Qué** leer y en qué `Secret` escribirlo | ✅ |
-| `Secret` (destino) | El valor materializado | ❌ (lo crea el operador) |
+| Valores en git | ❌ (o con SealedSecrets/SOPS) | ✅ sólo el `ExternalSecret` |
+| Rotación | Manual (re-apply) | Automática (`refreshInterval`) |
+| Fuente de verdad | El propio objeto | Vault (el Secret es una copia) |
+| Si se borra el Secret | Se pierde | Se re-sincroniza del proveedor |
 
-> **La distinción clave:** `SecretStore` es el "driver", `ExternalSecret` es la
-> "consulta". Un `SecretStore` se reutiliza para muchos `ExternalSecret`.
+**La regla de oro:** en git va el `ExternalSecret` (la *referencia*), nunca el
+`Secret` (los *valores*).
 
 ---
 
-## 2. El token: mínimo privilegio, nunca root
+## 2. Lo que instala el generador (setup, no es el ejercicio)
 
-El generador crea una política `app-reader` y un token hijo acotado:
+| Pieza | Chart / versión | Namespace |
+|---|---|---|
+| Vault standalone + PVC 64Mi (`local-path`) | `hashicorp/vault` **0.35.0** (app 2.2.2) | `taskflow-vault` |
+| External Secrets Operator (3 deployments) | `external-secrets/external-secrets` **2.15.0** | `taskflow-eso` |
+| Motor kv-v2 `secret/` + `app/config` + política `app-reader` + token | — | (en Vault) |
+
+Dos trampas de la instalación que el generador resuelve:
+
+**1. El readiness probe del chart ejecuta `vault status`** — que sale con
+error mientras está sellado. Un Vault recién instalado está sellado, así que
+esperar `Ready` es un bloqueo garantizado. Orden correcto:
+
+```text
+helm install (sin --wait) → pod Running → init → unseal → recién ahí Ready
+```
+
+**2. El port-forward es al POD, no al Service.** Con el Vault sellado no hay
+endpoints Ready y el Service no enruta:
+
+```bash
+kubectl port-forward -n taskflow-vault pod/vault-0 18200:8200   # ✅
+kubectl port-forward -n taskflow-vault svc/vault 18200:8200     # ❌ cuelga si está sellado
+```
+
+**El token que deja el generador** (`state/app-token`, 0600) nace con la
+política de **mínimo privilegio**:
 
 ```hcl
-# Lo MÍNIMO que ESO necesita: leer los datos y la metadata de su path.
 path "secret/data/app/*"     { capabilities = ["read"] }
 path "secret/metadata/app/*" { capabilities = ["read"] }
 ```
 
-La autoprueba del generador confirma los tres lados:
-
-```text
-autoprueba: read=200  write=403  sys/mounts=403
-```
-
-> **Por qué `metadata/`:** en `kv-v2` la lectura de datos va por `secret/data/`,
-> pero listar o resolver versiones usa `secret/metadata/`. Sin ese path, algunas
-> operaciones dan `403` con una política que "parece" correcta.
-
-### El bug que costó una corrida: el `\n` del token
-
-El token se guarda en `state/app-token` y se carga en un `Secret` de k8s. La
-primera versión lo escribía con `print()` de Python, que agrega un salto de
-línea. ESO lo rechazaba:
-
-```text
-could not validate provider: invalid vault credentials:
-configured Vault token contains non-printable characters and cannot be used
-```
-
-El archivo tenía **96 bytes** y el token **95**. La solución es escribir sin
-salto:
-
-```python
-sys.stdout.write(json.load(open("state/.t.json"))["auth"]["client_token"])
-```
-
-> **Lección transferible:** cuando un token viaja como archivo y lo consume otro
-> programa, el `\n` final es un bug silencioso. `curl` lo tolera; un cliente
-> estricto como ESO, no. Verificá con `wc -c` y `od -c`.
+Autoprueba del generador: `read=200 · write=403 · sys/mounts=403`. El token
+anterior se **revoca por accessor** en cada corrida: no quedan tokens huérfanos.
 
 ---
 
-## 3. `SecretStore`: el vínculo
+## 3. El ejercicio: tres objetos y una cadena
+
+### Paso 1 — el token de Vault en un Secret
+
+```bash
+kubectl create secret generic vault-token \
+  -n taskflow-eso-app \
+  --from-file=token=/tmp/lab-infra-vault-eso/state/app-token
+```
+
+El valor sale del archivo (0600): nunca por consola ni dentro de un YAML.
+
+### Paso 2 — `SecretStore`: dónde y cómo autenticarse
 
 ```yaml
 apiVersion: external-secrets.io/v1
@@ -103,27 +101,22 @@ spec:
   provider:
     vault:
       server: http://vault.taskflow-vault.svc.cluster.local:8200
-      path: secret          # ← el mount, NO el path completo
-      version: v2           # ← obligatorio para kv-v2
+      path: secret          # el mount kv
+      version: v2           # ¡la API de kv-v2!
       auth:
-        tokenSecretRef:
+        tokenSecretRef:     # el token vive en un Secret, no inline
           name: vault-token
           key: token
 ```
 
-| Campo | Error típico |
-|---|---|
-| `path: secret` | Poner `secret/data` duplica el prefijo y da 404 |
-| `version: v2` | Omitirlo hace que ESO lea `secret/app/config` (v1) y dé 404 |
-| `server` con `.svc.cluster.local` | Usar `127.0.0.1` no funciona desde un pod |
+```bash
+kubectl wait --for=condition=Ready secretstore/vault-backend -n taskflow-eso-app --timeout=60s
+```
 
-Cuando el `SecretStore` está bien, `kubectl get secretstore` muestra
-`STATUS=Valid, READY=True`. Si falla, el `describe` y los logs del controller
-dan el motivo exacto.
+`Ready` significa que ESO **ya se autenticó contra el Vault** y el path es
+válido. Si el token está mal: `Ready=False` y ahí empieza el diagnóstico.
 
----
-
-## 4. `ExternalSecret`: la consulta
+### Paso 3 — `ExternalSecret`: qué leer y en qué escribir
 
 ```yaml
 apiVersion: external-secrets.io/v1
@@ -140,189 +133,180 @@ spec:
     name: app-secret
     creationPolicy: Owner
   data:
-    - secretKey: APP_USERNAME
-      remoteRef: { key: app/config, property: username }
+    - secretKey: APP_USERNAME          # clave en el Secret de k8s
+      remoteRef:
+        key: app/config                # ruta en el Vault (sin secret/data)
+        property: username             # campo dentro del secreto
     - secretKey: APP_PASSWORD
-      remoteRef: { key: app/config, property: password }
+      remoteRef:
+        key: app/config
+        property: password
 ```
 
-| Pieza | Qué controla |
-|---|---|
-| `refreshInterval` | Cada cuánto re-lee Vault (la rotación se vuelve automática) |
-| `target.name` | Nombre del `Secret` de k8s que se crea |
-| `creationPolicy: Owner` | El `Secret` se borra si se borra el `ExternalSecret` |
-| `creationPolicy: Orphan` | El `Secret` **sobrevive** al `ExternalSecret` |
-| `remoteRef.property` | Qué clave del JSON de Vault tomar |
+En segundos: `kubectl get secret app-secret -n taskflow-eso-app` existe con
+`APP_USERNAME` y `APP_PASSWORD`.
 
-> **`data` vs `dataFrom`:** `data` mapea clave por clave (explícito y
-> recomendado). `dataFrom` trae **todas** las claves de un path de golpe: cómodo,
-> pero cualquier secreto nuevo en Vault aparece en el `Secret` sin que nadie lo
-> revise.
+> **Rutas kv-v2:** en el `remoteRef.key` va `app/config`, **no**
+> `secret/data/app/config`. El `path` del store (`secret`) más `data/` lo
+> completa ESO. Mezclar las dos notaciones es el error más común (el mismo
+> del lab 01 con las políticas ACL).
 
 ---
 
-## 5. Rotación: el valor cambia solo
+## 4. Rotación: la gracia de todo esto
 
-El generador escribe `app/config` y el `ExternalSecret` tiene `refreshInterval`.
-Al cambiar el password en Vault, el `Secret` de k8s se actualiza **sin
-intervención**:
+Se cambia el password **en Vault** (por API; el token app-reader no puede
+escribir: se usa el root del escenario):
 
 ```text
-t=0    Vault: password=viejo      Secret: APP_PASSWORD=viejo
-t=+10s Vault: password=nuevo  →   Secret: APP_PASSWORD=nuevo
+t=0s    write en Vault (versión nueva)
+t≤30s   ESO relee por refreshInterval
+t≤30s   el Secret de k8s tiene el valor nuevo — SIN tocar el cluster
 ```
 
-> **Esto es lo que hace que ESO valga la pena.** Sin `refreshInterval` (o con un
-> valor enorme), la rotación en Vault no llega nunca al pod y quedás con dos
-> verdades distintas. El costo es que cada refresh es una lectura a Vault: elegí
-> el intervalo según cuánto tolerás de desfase.
+El lab compara el `Secret` contra el Vault tras la rotación: coinciden **sin
+que nadie re-aplicara nada**. Esa es la diferencia entre "secrets as code" y
+"secrets copiados".
+
+> **Lección operativa:** con `refreshInterval: 30s`, el Secret de k8s queda
+> desalineado hasta 30s. Para casos críticos se baja el intervalo o se fuerza
+> un sync (`kubectl annotate externalsecret app-config force-sync="$(date +%s)"
+> --overwrite` provoca una reconciliación inmediata).
 
 ---
 
-## 6. Fallas: qué pasa cuando Vault no responde
+## 5. Qué pasa cuando algo falla (probado, no teórico)
 
-El lab prueba los dos modos de falla y el comportamiento **seguro**:
-
-| Falla | Efecto | El `Secret` previo |
-|---|---|---|
-| Token inválido | `SecretStore Ready=False` (`InvalidProviderConfig`) | **Sobrevive** con el último valor |
-| Vault sellado | `ExternalSecret Ready=False` (`SecretSyncedError`) | **Sobrevive** con el último valor |
+### a) Token inválido
 
 ```text
-OK: con token inválido el ExternalSecret pasa a Ready=False
-OK: el Secret app-secret NO se borró al fallar el sync
-OK: el Secret conserva el último valor bueno
-OK: con el Vault sellado el ExternalSecret falla
+status.conditions[Ready]: False, reason=SecretSyncedError
+message: could not get secret data from provider
 ```
 
-> **Por qué es seguro:** el operador no borra el `Secret` cuando el sync falla.
-> Un pod que ya arrancó sigue con su credencial; uno nuevo falla. Es
-> *fail-closed* para lo nuevo y *fail-safe* para lo que corre. Si el diseño
-> necesita lo contrario, hay que agregar alertas sobre `Ready=False`.
+Y lo más importante: **el Secret ya sincronizado NO se borra**. ESO no
+destruye lo último que estuvo bien — las apps siguen funcionando con el valor
+anterior mientras se arregla el acceso.
+
+### b) Vault sellado
+
+Mismo síntoma (`SecretSyncedError`), porque el proveedor no responde. Tras
+desellar por API, el sync **se recupera solo** (el próximo refresh). El lab
+verifica el ciclo completo: sellar → error → desellar → `Ready=True`.
+
+> ESO no desella (no debe poder): el desellado sigue siendo un evento
+> operativo manual — o de auto-unseal, como en el lab 02.
 
 ---
 
-## 7. BONUS: `ClusterSecretStore` y `Orphan`
+## 6. ClusterSecretStore: un store para todo el cluster
+
+`SecretStore` es **namespaced**. Para consumir desde cualquier namespace:
 
 ```yaml
+apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
+metadata:
+  name: vault-cluster-backend
 spec:
-  conditions:                       # ← quién puede usarlo
-    - namespaceSelector:
-        matchLabels:
-          taskflow.io/lab-owner: 03_lab_external_secrets_vault
   provider:
     vault:
+      server: http://vault.taskflow-vault.svc.cluster.local:8200
+      path: secret
+      version: v2
       auth:
         tokenSecretRef:
           name: vault-token
-          namespace: taskflow-vault   # ← el token vive en otro ns
           key: token
+          namespace: taskflow-eso-cross   # ¡dónde buscar el Secret del token!
 ```
 
-- **`ClusterSecretStore`** es cluster-scoped: un solo objeto sirve a muchos
-  namespaces. Como no tiene namespace propio, el `tokenSecretRef` **debe**
-  indicar `namespace`.
-- **`conditions.namespaceSelector`** limita qué namespaces pueden usarlo: sin
-  eso, cualquier namespace con permiso para crear un `ExternalSecret` podría
-  leer el secreto. Es la diferencia entre "cómodo" y "seguro".
-- **`creationPolicy: Orphan`**: al borrar el `ExternalSecret`, el `Secret` queda.
-  Útil para migraciones; peligroso si esperabas que se limpiara.
+El lab crea un `ExternalSecret` en `taskflow-eso-cross` (namespace aparte) que
+sincroniza vía ese store. Detalle fino: el `tokenSecretRef` necesita
+`namespace` porque el Secret del token no está en el namespace del store
+cluster-scoped.
+
+> En producción, un `ClusterSecretStore` es más cómodo y más peligroso: who
+> puede crear `ExternalSecret`s que lo usen lo decide un RBAC sobre el CRD,
+> no el store.
 
 ---
 
-## 8. Flujo del escenario
+## 7. `creationPolicy`: Owner vs Orphan
 
-```text
-Paso 0  escenario, toolchain, vault-0 Ready, ESO Available, port-forward
-Paso 1  token acotado: lee app/ (200), no escribe (403), no ve sys/ (403)
-Paso 2  token en un Secret de k8s, desde archivo
-Paso 3  SecretStore Ready=True
-Paso 4  ExternalSecret → Secret con los valores reales de Vault
-Paso 5  rotación en Vault → el Secret se actualiza solo
-Paso 6  token inválido → Ready=False, el Secret sobrevive
-Paso 7  Vault sellado → falla el sync, el Secret sobrevive; se desella
-Paso 8  BONUS ClusterSecretStore + Orphan
-Paso 9  guardas: root token fuera del ExternalSecret, token en 0600
-```
+| `creationPolicy` | Al borrar el `ExternalSecret` | Uso |
+|---|---|---|
+| `Owner` (default) | **Borra** el Secret target | Ciclo de vida atado a ESO |
+| `Orphan` | El Secret **sobrevive** | Migraciones, adopción gradual |
+
+Verificado en el lab: borrar `app-config` (Owner) elimina `app-secret`; borrar
+`orphan-config` (Orphan) deja `orphan-secret` vivo.
 
 ---
 
-## 9. Validación con las respuestas
+## 8. Validación con las respuestas
 
 ```bash
 bash scripts/09_hashicorp_vault/03_lab_external_secrets_vault.sh
 bash soluciones/09_hashicorp_vault/03_lab_external_secrets_vault.answers.sh
 ```
 
-| Paso | Verificación |
-|---|---|
-| 0 | `vault-0` Ready, ESO Available, port-forward, sin objetos previos |
-| 1 | Token: read 200, write 403, `sys/mounts` 403 |
-| 2 | El `Secret` contiene exactamente el token (sin `\n`) |
-| 3 | `SecretStore` `Ready=True` |
-| 4 | `Secret` creado y valores idénticos a Vault; `Ready=True` |
-| 5 | Rotación propagada; valor original restaurado |
-| 6 | Token inválido → `Ready=False`, `Secret` intacto |
-| 7 | Vault sellado → sync falla, `Secret` intacto, se desella al final |
-| 8 | `ClusterSecretStore` funciona; `Orphan` sobrevive al borrado |
-| 9 | Root token no aparece en el `ExternalSecret`; token en `0600` |
-
 ```text
 RESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON
 ```
 
-> **Re-ejecutable.** Las respuestas limpian `ExternalSecret`, stores y `Secret`
-> al empezar y al terminar, restauran el password original tras la prueba de
-> rotación y desellan el Vault si lo sellaron. Vault y ESO **no** se reinstalan.
+| Paso | Verificación |
+|---|---|
+| 0 | Releases y deployments de ESO, CRDs, Vault desellado (auto-unseal si arrancó sellado) |
+| 1 | Secret `vault-token` desde archivo; el token no está en ningún manifiesto |
+| 2 | `SecretStore` Ready con token auth + kv v2 |
+| 3 | `ExternalSecret` Ready/SecretSynced; valores idénticos al Vault (sin imprimirlos) |
+| 4 | Rotación en Vault → Secret actualizado dentro del `refreshInterval` |
+| 5 | Token inválido → `SecretSyncedError`, el Secret sobrevive, restaurar → Ready |
+| 6 | Sellado → error; desellado por API → recuperación automática |
+| 7 | `ClusterSecretStore` + sync cross-namespace |
+| 8 | `creationPolicy` Owner borra / Orphan conserva |
+| 9 | Sin tokens en manifiestos, token en 0600, política read-only intacta |
+
+Corridas verificadas: 3 consecutivas + ciclo frío (tras cleanup total) +
+cleanup sin token / con token.
 
 ---
 
-## 10. Limpieza
+## 9. Limpieza (y la trampa del finalizer)
 
 ```bash
 bash cleanup/09_hashicorp_vault/03_lab_external_secrets_vault.cleanup.sh
-# muestra qué eliminaría; no toca el cluster
+# lista lo que haría y no borra nada
 
 VAULT_CLEANUP_CONFIRM=taskflow-vault-eso \
   bash cleanup/09_hashicorp_vault/03_lab_external_secrets_vault.cleanup.sh
 ```
 
-**El orden importa:**
+**Hallazgo del desarrollo, en negrita:** los `ExternalSecret` llevan el
+finalizer `externalsecret-cleanup`, que sólo lo remueve el controlador de ESO.
+Si se desinstala ESO **antes** de borrar los ExternalSecret, el namespace
+queda colgado en `Terminating` con
+`NamespaceContentRemaining ... externalsecret-cleanup`, y hay que sacar el
+finalizer a mano (`kubectl patch ... -p '{"metadata":{"finalizers":[]}}'`).
 
-1. `ExternalSecret` **primero**. Tienen finalizers de ESO; si desinstalás el
-   operador antes, nadie los limpia y los namespaces quedan en `Terminating`.
-2. `SecretStore` / `ClusterSecretStore`.
-3. Desinstalar ESO y **borrar los CRDs** (son cluster-scoped y sobreviven al
-   `helm uninstall`).
-4. Desinstalar Vault y borrar su PVC (el `helm uninstall` no lo toca).
-5. Borrar los namespaces **sólo si llevan la marca** `taskflow.io/lab-owner`.
-6. Borrar `/tmp/lab-infra-vault-eso` (unseal key, root token, token de la app).
+Por eso el orden del cleanup es: **1)** ExternalSecrets y stores, **2)**
+uninstall ESO, **3)** uninstall Vault, **4)** namespaces, **5)** CRDs de ESO
+(sólo si la anotación `meta.helm.sh/release-name` dice que los instaló esta
+release), **6)** escenario local con el token.
 
 ---
 
-## 11. Errores comunes
+## 10. Errores comunes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| `configured Vault token contains non-printable characters` | `\n` al final del token | Escribir sin salto (`sys.stdout.write`) |
-| `SecretStore` `InvalidProviderConfig` sin más detalle | Mirar los logs del controller | `kubectl logs -n taskflow-eso deploy/external-secrets` |
-| `404` al leer un secreto que existe | `path: secret/data` en vez de `secret` | Usar el mount (`secret`) + `version: v2` |
-| `SecretStore` no llega a `Ready` | Vault sellado o DNS del Service | `curl` al Service desde un pod de prueba |
-| Namespace colgado en `Terminating` | Se desinstaló ESO antes de borrar los `ExternalSecret` | Reinstalar ESO, borrar los `ExternalSecret`, reintentar |
-| `Secret` viejo con valor incorrecto | `refreshInterval` muy alto | Forzar sync con un annotation o bajar el intervalo |
-| `pod/vault-0` nunca llega a `Ready` en el generador | El readinessProbe es `vault status` (falla sellado) | Esperar `containerStatuses[0].started`, no `condition=Ready` |
-| `KeyError: 'unseal_keys_b64'` al desellar | La API de init devuelve `keys_base64` (el CLI, `unseal_keys_b64`) | Leer `keys_base64` cuando el init fue por `curl` |
-
----
-
-## 12. Para producción (lo que el lab **no** hace)
-
-| Lab | Producción |
-|---|---|
-| `tokenSecretRef` (token estático) | Kubernetes auth (`serviceAccountRef`): ESO se autentica con su SA |
-| `tls_disable = true` | TLS real entre ESO y Vault |
-| Vault standalone con `file` | Vault HA con Raft + auto-unseal por KMS |
-| Sin `conditions` en `ClusterSecretStore` | `namespaceSelector` acotado + RBAC |
-| Un solo path `app/` | Paths por equipo/servicio y políticas separadas |
-| `refreshInterval: 10s` | Según criticidad; con alertas sobre `Ready=False` |
+| `helm install` cuelga en `--wait` | readiness probe = `vault status` (sellado) | Instalar sin `--wait`, unseal, y esperar Ready después |
+| El port-forward al `svc/vault` no conecta | Sin endpoints Ready (sellado) | PF al pod: `pod/vault-0` |
+| `SecretStore` nunca `Ready` | Token inválido / server inalcanzable | Revisar el Secret `vault-token`; probar el token contra `/v1/secret/data/...` |
+| `ExternalSecret` en `SecretSyncedError` | Vault sellado o token sin permisos | Desellar; verificar `token capabilities secret/data/app/config` |
+| 403 en el Vault con ESO | Ruta mal formada (kv-v2) o política sin `data/` | `path "secret/data/app/*"`; `version: v2` en el store |
+| El Secret no se actualiza tras rotar | `refreshInterval` largo | Esperar el intervalo o forzar reconciliación con un annotation |
+| Namespace clavado en `Terminating` | ESO desinstalado antes de borrar ExternalSecrets | Patch de finalizers (o mejor: borrarlos antes, como hace el cleanup) |
+| `Unauthorized` al crear SecretStore con ClusterStore | Falta `namespace` en el `tokenSecretRef` | Agregarlo apuntando al ns donde vive el Secret del token |
+| El Secret target desaparece | `creationPolicy: Owner` | Usar `Orphan` si el ciclo de vida es externo |

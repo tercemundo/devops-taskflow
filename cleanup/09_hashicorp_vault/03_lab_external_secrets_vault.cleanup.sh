@@ -1,33 +1,35 @@
 #!/usr/bin/env bash
 # ============================================================================
-# CLEANUP — Lab 03 (09_hashicorp_vault): Vault en Kubernetes + External
-#           Secrets Operator
+# CLEANUP — Lab 03 (09_hashicorp_vault): Vault en k8s + External Secrets
 # Módulo: 09_hashicorp_vault
 #
-# ORDEN (crítico, en este orden exacto):
-#   1. Borrar los ExternalSecret / ClusterExternalSecret y esperar a que los
-#      finalizers terminen. Si se desinstala ESO antes, los namespaces quedan
-#      colgados en Terminating porque nadie limpia esos finalizers.
-#   2. Borrar SecretStore / ClusterSecretStore propios del lab.
-#   3. Desinstalar el chart external-secrets y borrar los CRDs de
-#      external-secrets.io (cluster-scoped: sobreviven al helm uninstall).
-#   4. Desinstalar el chart vault.
-#   5. Borrar los namespaces del lab (sólo si llevan la marca de propiedad).
-#   6. Borrar /tmp/lab-infra-vault-eso (llaves y token incluidos).
+# ORDEN CRÍTICO (aprendido en las pruebas):
+#   1. Borrar los ExternalSecret/ClusterSecretStore PRIMERO: tienen el
+#      finalizer externalsecret-cleanup, que sólo lo remueve el controlador
+#      de ESO. Si se desinstala ESO antes, el namespace queda colgado en
+#      Terminating (probado) y hay que sacar el finalizer a mano.
+#   2. Desinstalar external-secrets (Helm) y borrar su namespace.
+#   3. Desinstalar vault (Helm) y borrar su namespace (el PVC data-vault-0
+#      y el storage con los secretos se van con él).
+#   4. Borrar namespaces de la app y el cross-ns.
+#   5. Borrar los CRDs de ESO SÓLO si pertenecen a la release de este lab.
+#   6. Borrar /tmp/lab-infra-vault-eso (token, init, manifiestos).
 #
-# Sin VAULT_CLEANUP_CONFIRM=taskflow-vault-eso NO se toca el cluster: sólo se
-# muestra qué se eliminaría. NO toca monitoring, kube-system, k3d, ni otros
-# namespaces.
+# Requiere VAULT_CLEANUP_CONFIRM=taskflow-vault-eso para los borrados del
+# cluster. Sin el token sólo lista lo que haría. NO toca otros namespaces ni
+# releases de otros labs.
 # ============================================================================
-set -uo pipefail
+set -euo pipefail
 
 LAB="/tmp/lab-infra-vault-eso"
 EXPECTED_LAB="/tmp/lab-infra-vault-eso"
 OWNER="03_lab_external_secrets_vault"
-CONFIRM_TOKEN="taskflow-vault-eso"
 VAULT_NS="taskflow-vault"
 ESO_NS="taskflow-eso"
 APP_NS="taskflow-eso-app"
+CROSS_NS="taskflow-eso-cross"
+ESO_RELEASE="external-secrets"
+CONFIRM_TOKEN="taskflow-vault-eso"
 TOOLS_DIR="/home/devops/devops-taskflow-tools"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -35,133 +37,124 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 [[ "$LAB" == "$EXPECTED_LAB" && "$LAB" != "/" ]] || die "ruta inesperada: $LAB"
 [[ ! -L "$LAB" ]] || die "no se limpiará un directorio que sea enlace simbólico: $LAB"
 
-command -v kubectl >/dev/null 2>&1 || export PATH="$TOOLS_DIR/bin:$PATH"
-command -v helm   >/dev/null 2>&1 || export PATH="$TOOLS_DIR/bin:$PATH"
-command -v kubectl >/dev/null 2>&1 || die "falta kubectl"
-command -v helm    >/dev/null 2>&1 || die "falta helm"
+for bin in kubectl helm; do
+  command -v "$bin" >/dev/null 2>&1 || {
+    [[ -x "$TOOLS_DIR/bin/$bin" ]] && export PATH="$TOOLS_DIR/bin:$PATH" || die "falta $bin"; }
+done
 [[ -n "${KUBECONFIG:-}" ]] || export KUBECONFIG="$TOOLS_DIR/kubeconfig"
 
-# Un namespace es "nuestro" sólo si lleva la marca de este lab.
-ns_is_ours() {  # ns_is_ours <ns>
-  local ns="$1" lbl
-  kubectl get ns "$ns" >/dev/null 2>&1 || return 1
-  lbl="$(kubectl get ns "$ns" -o jsonpath='{.metadata.labels.taskflow\.io/lab-owner}' 2>/dev/null || true)"
-  [[ "$lbl" == "$OWNER" ]]
+# ---------------------------------------------------------------------------
+listado() {
+  echo "OBJETOS QUE SE ELIMINARÍAN (exclusivos de este ejercicio)"
+  echo "  - ExternalSecret(s) en $APP_NS y $CROSS_NS (con sus Secret target)"
+  echo "  - SecretStore vault-backend ($APP_NS) y ClusterSecretStore"
+  echo "  - release Helm $ESO_RELEASE + namespace $ESO_NS"
+  echo "  - release Helm vault + namespace $VAULT_NS (PVC data-vault-0 incluido)"
+  echo "  - namespaces $APP_NS y $CROSS_NS"
+  echo "  - CRDs de external-secrets.io (sólo si los instaló esta release)"
+  echo "  - directorio $LAB (token de Vault e init)"
 }
 
-# --- Sin token: sólo mostrar el plan ---------------------------------------
 if [[ "${VAULT_CLEANUP_CONFIRM:-}" != "$CONFIRM_TOKEN" ]]; then
-  echo "OBJETOS QUE SE ELIMINARÍAN (exclusivos de este ejercicio)"
-  echo "  - ExternalSecret / ClusterExternalSecret de $APP_NS (y sus Secrets)"
-  echo "  - SecretStore / ClusterSecretStore del lab"
-  echo "  - release Helm external-secrets ($ESO_NS) + CRDs external-secrets.io"
-  echo "  - release Helm vault ($VAULT_NS) + su PVC"
-  echo "  - namespaces $APP_NS, $ESO_NS, $VAULT_NS (sólo si llevan la marca)"
-  echo "  - directorio $LAB (unseal key + root token + token de la app)"
+  listado
   echo
-  echo "ESTADO ACTUAL"
-  if kubectl get ns "$VAULT_NS" >/dev/null 2>&1; then
-    echo "  releases:"
-    helm list -n "$VAULT_NS" 2>/dev/null | sed 's/^/    /'
-    helm list -n "$ESO_NS" 2>/dev/null | sed 's/^/    /'
-  else
-    echo "  (los namespaces del lab no existen)"
-  fi
-  [[ -e "$LAB" ]] && echo "  directorio: $LAB ($(du -sh "$LAB" 2>/dev/null | cut -f1))"
-  echo
-  echo "AVISO: no se borra nada sin confirmación."
-  echo "       Volvé a correr con: VAULT_CLEANUP_CONFIRM=$CONFIRM_TOKEN bash $0"
+  echo "AVISO: sin el token no se borra nada. Volvé a correr con:"
+  echo "       VAULT_CLEANUP_CONFIRM=$CONFIRM_TOKEN bash $0"
   exit 0
 fi
 
-echo "Confirmado con VAULT_CLEANUP_CONFIRM=$CONFIRM_TOKEN"
-echo
+echo "==> Limpieza confirmada ($CONFIRM_TOKEN)"
 
-# --- 1. ExternalSecret primero (finalizers de ESO) --------------------------
-echo "==> 1. Borrar ExternalSecret / ClusterExternalSecret"
-# Se borran ANTES de desinstalar ESO: si no, los finalizers quedan huérfanos.
-for ns in "$APP_NS" "$VAULT_NS" "$ESO_NS"; do
-  kubectl get ns "$ns" >/dev/null 2>&1 || continue
-  kubectl delete externalsecret --all -n "$ns" --ignore-not-found --timeout=120s 2>/dev/null || true
-  kubectl delete clusterexternalsecret --all --ignore-not-found --timeout=120s 2>/dev/null || true
+# --- 1. ExternalSecrets y stores (el finalizador exige ESO vivo) ------------
+delete_es() {  # delete_es <ns> <name>
+  if kubectl get externalsecret "$2" -n "$1" >/dev/null 2>&1; then
+    kubectl delete externalsecret "$2" -n "$1" --wait=true --timeout=60s >/dev/null 2>&1 \
+      || {
+        echo "  AVISO: $2 en $1 quedó pegado por el finalizer; se quita a mano"
+        kubectl patch externalsecret "$2" -n "$1" --type merge \
+          -p '{"metadata":{"finalizers":[]}}' >/dev/null 2>&1 || true
+      }
+    echo "  ExternalSecret $2 ($1) eliminado"
+  fi
+}
+echo "==> 1. ExternalSecrets (antes de desinstalar ESO: su finalizer lo remueve el controlador)"
+delete_es "$APP_NS" app-config
+delete_es "$APP_NS" orphan-config
+delete_es "$CROSS_NS" cross-config
+# Cualquier otro ExternalSecret que el ejercicio haya dejado en estos ns.
+for es in $(kubectl get externalsecret -n "$APP_NS" -o name 2>/dev/null | awk -F/ '{print $2}'); do
+  delete_es "$APP_NS" "$es"
 done
-kubectl delete clusterexternalsecret --all --ignore-not-found 2>/dev/null || true
-echo "  OK: ExternalSecret eliminados"
-
-# --- 2. Stores --------------------------------------------------------------
-echo "==> 2. Borrar SecretStore / ClusterSecretStore"
-for ns in "$APP_NS" "$VAULT_NS"; do
-  kubectl get ns "$ns" >/dev/null 2>&1 || continue
-  kubectl delete secretstore --all -n "$ns" --ignore-not-found 2>/dev/null || true
+for es in $(kubectl get externalsecret -n "$CROSS_NS" -o name 2>/dev/null | awk -F/ '{print $2}'); do
+  delete_es "$CROSS_NS" "$es"
 done
-kubectl delete clustersecretstore --all --ignore-not-found 2>/dev/null || true
-echo "  OK: stores eliminados"
 
-# --- 3. ESO ----------------------------------------------------------------
-echo "==> 3. Desinstalar External Secrets Operator"
-if helm status external-secrets -n "$ESO_NS" >/dev/null 2>&1; then
-  helm uninstall external-secrets -n "$ESO_NS" --wait --timeout 180s 2>/dev/null || true
-  echo "  OK: release external-secrets desinstalado"
-else
-  echo "  (release external-secrets no presente)"
+if kubectl get clustersecretstore vault-cluster-backend >/dev/null 2>&1; then
+  kubectl delete clustersecretstore vault-cluster-backend --wait=true --timeout=60s >/dev/null 2>&1 || true
+  echo "  ClusterSecretStore vault-cluster-backend eliminado"
 fi
-# Los CRDs son cluster-scoped: no se van con el helm uninstall.
-if kubectl get crd 2>/dev/null | grep -q 'external-secrets.io'; then
-  kubectl delete crd -l external-secrets.io/component=controller --ignore-not-found 2>/dev/null || true
-  # Respaldo por nombre, por si el label no está en alguna versión del chart.
-  for crd in $(kubectl get crd -o name 2>/dev/null | grep 'external-secrets.io' || true); do
-    kubectl delete "$crd" --ignore-not-found --timeout=120s 2>/dev/null || true
-  done
-  echo "  OK: CRDs external-secrets.io eliminados"
-else
-  echo "  (sin CRDs external-secrets.io)"
+if kubectl get secretstore vault-backend -n "$APP_NS" >/dev/null 2>&1; then
+  kubectl delete secretstore vault-backend -n "$APP_NS" >/dev/null 2>&1 || true
+  echo "  SecretStore vault-backend eliminado"
 fi
 
-# --- 4. Vault --------------------------------------------------------------
-echo "==> 4. Desinstalar Vault"
+# --- 2. Desinstalar External Secrets ---------------------------------------
+echo "==> 2. Desinstalar $ESO_RELEASE (Helm)"
+if helm status "$ESO_RELEASE" -n "$ESO_NS" >/dev/null 2>&1; then
+  helm uninstall "$ESO_RELEASE" -n "$ESO_NS" --wait --timeout 180s >/dev/null 2>&1 \
+    || helm uninstall "$ESO_RELEASE" -n "$ESO_NS" >/dev/null 2>&1 || true
+  echo "  release $ESO_RELEASE desinstalada"
+else
+  echo "  release $ESO_RELEASE no estaba"
+fi
+
+# --- 3. Desinstalar Vault ---------------------------------------------------
+echo "==> 3. Desinstalar vault (Helm)"
 if helm status vault -n "$VAULT_NS" >/dev/null 2>&1; then
-  helm uninstall vault -n "$VAULT_NS" --wait --timeout 180s 2>/dev/null || true
-  echo "  OK: release vault desinstalado"
+  helm uninstall vault -n "$VAULT_NS" >/dev/null 2>&1 || true
+  echo "  release vault desinstalada (el PVC data-vault-0 se borra con el namespace)"
 else
-  echo "  (release vault no presente)"
+  echo "  release vault no estaba"
 fi
-# El PVC lo crea el StatefulSet del chart: el uninstall no lo borra.
-kubectl delete pvc -n "$VAULT_NS" -l app.kubernetes.io/instance=vault \
-  --ignore-not-found --timeout=120s 2>/dev/null || true
 
-# --- 5. Namespaces (sólo con la marca) -------------------------------------
-echo "==> 5. Borrar namespaces del lab"
-for ns in "$APP_NS" "$ESO_NS" "$VAULT_NS"; do
-  if ! kubectl get ns "$ns" >/dev/null 2>&1; then
-    echo "  $ns: no existe"
-    continue
+# --- 4. Namespaces ----------------------------------------------------------
+echo "==> 4. Namespaces del lab"
+for ns in "$CROSS_NS" "$APP_NS" "$ESO_NS" "$VAULT_NS"; do
+  if kubectl get ns "$ns" >/dev/null 2>&1; then
+    if [[ "$(kubectl get ns "$ns" -o jsonpath='{.metadata.labels.taskflow\.io/lab-owner}' 2>/dev/null || true)" == "$OWNER" ]] \
+       || [[ "$ns" == "$CROSS_NS" ]]; then
+      kubectl delete ns "$ns" --wait=false >/dev/null 2>&1 || true
+      echo "  $ns: eliminación iniciada"
+    else
+      echo "  AVISO: $ns no tiene la marca del lab; NO se borra"
+    fi
   fi
-  if ! ns_is_ours "$ns"; then
-    echo "  AVISO: $ns no lleva la marca de este lab; se preserva."
-    continue
-  fi
-  kubectl delete ns "$ns" --timeout=180s 2>/dev/null || \
-    echo "  AVISO: $ns no terminó de borrarse (revisar finalizers)"
-  echo "  OK: $ns eliminado"
 done
 
-# --- 6. Directorio ---------------------------------------------------------
-echo "==> 6. Borrar el escenario"
-if [[ -e "$LAB" ]]; then
-  if [[ -f "$LAB/.taskflow-lab-owner" ]] && \
-     [[ "$(cat "$LAB/.taskflow-lab-owner" 2>/dev/null)" == "$OWNER" ]]; then
-    echo "  OBJETO A ELIMINAR"
-    echo "    directorio: $LAB ($(du -sh "$LAB" 2>/dev/null | cut -f1))"
-    echo "    incluye:    unseal key + root token, token de la app y manifiestos"
-    rm -rf -- "$LAB"
-    echo "  OK: escenario eliminado"
+# --- 5. CRDs de ESO (sólo si los instaló esta release) ----------------------
+echo "==> 5. CRDs de external-secrets.io"
+for crd in $(kubectl get crd -o name 2>/dev/null | grep 'external-secrets.io' | awk -F/ '{print $2}'); do
+  rel="$(kubectl get crd "$crd" -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-name}' 2>/dev/null || true)"
+  if [[ "$rel" == "$ESO_RELEASE" ]]; then
+    kubectl delete crd "$crd" --ignore-not-found >/dev/null 2>&1 || true
+    echo "  $crd eliminado (release $ESO_RELEASE)"
   else
-    echo "  AVISO: $LAB no tiene la marca $OWNER; se preserva."
+    echo "  $crd se conserva (release: ${rel:-ninguna})"
   fi
+done
+
+# --- 6. Escenario local -----------------------------------------------------
+echo "==> 6. Escenario local"
+if [[ -e "$LAB" ]]; then
+  [[ -d "$LAB" ]] || die "$LAB no es un directorio; se preserva"
+  [[ "$(cat "$LAB/.taskflow-lab-owner" 2>/dev/null || true)" == "$OWNER" ]] \
+    || die "$LAB no tiene la guarda de propiedad $OWNER; se preserva"
+  rm -rf -- "$LAB"
+  echo "  $LAB eliminado (token, init y manifiestos)"
 else
-  echo "  ($LAB no existe)"
+  echo "  $LAB no existía"
 fi
 
 echo
 echo "OK: limpieza completada."
-echo "NO se tocó monitoring, kube-system, k3d ni otros módulos."
+echo "NO se tocaron: otros namespaces, releases de otros labs, ni el binario cacheado."
