@@ -52,3 +52,14 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 * `04_lab_terraform_modulos_outputs_y_destruccion_segura.sh`: Módulo reutilizable (crea o reusa con `create`), outputs, `plan -destroy` como ensayo, `import` (`state rm` + `import`) y destrucción segura de lo que creó el lab.
 * `05_lab_ansible_roles_plantillas_y_factos.sh`: Roles, plantillas Jinja2 con facts, e **instalación real de un paquete del sistema operativo** (`apt` + `become: true`) con verificación por `dpkg` y marca de propiedad para la limpieza.
 * `06_lab_ansible_vault_idempotencia_y_lint.sh`: Variables cifradas con `ansible-vault`, bloques `block`/`rescue`/`always`, idempotencia estricta (`changed=0`) y lint con perfil `production`.
+
+### 8. Helm y GitOps (`scripts/08_helm_gitops/`)
+* `01_lab_helm_chart_lint_template_install_rollback.sh`: Anatomía de un chart (Chart.yaml, values, templates, helpers), `helm lint`, `template` sin instalar, `install`, `upgrade` y `rollback` con historial de revisiones.
+* `02_lab_helm_dependencias_hooks_y_test.sh`: Subcharts locales, `condition` para activarlos, hooks `pre-install`/`post-install`/`pre-delete` y `helm test` como verificación del release.
+* `03_lab_helm_values_schema_y_secretos.sh`: Precedencia de values (`--set` > `-f` > `values.yaml` > subchart), validación con `values.schema.json` y secretos cifrados fuera del chart.
+* `04_lab_gitops_argocd_sync_drift_selfheal.sh`: ArgoCD sin `server`, `Application` con auto-sync, drift manual contra el estado en Git, self-heal y `prune`.
+* `05_lab_gitops_kustomize_applicationset_rollback.sh`: Kustomize con base y overlays `dev`/`prod`, `ApplicationSet`, y rollback por `git revert` en vez de tocar el clúster a mano.
+
+### 9. HashiCorp Vault (`scripts/09_hashicorp_vault/`)
+* `01_lab_vault_configuracion_servidor.sh`: `config.hcl` línea por línea, `operator init` (5 shares / threshold 3), desellado por API, motores `kv-v2` independientes, versionado, soft delete/undelete/destroy y métricas.
+* `02_lab_vault_sellado_desellado_rekey.sh`: La barrier (un Vault sellado no entrega nada ni con root token), desellado incremental con share repetida que no suma, **rekey** que invalida las llaves viejas y **auto-unseal** `seal "transit"` contra un segundo Vault.

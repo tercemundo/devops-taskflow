@@ -136,6 +136,39 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 > Kubernetes exigen `TERRAFORM_CLEANUP_CONFIRM=taskflow-infra`.
 > El cluster k3d `tf-lab`, el stack de Gitea y el monitoring **no se tocan**.
 
+### 8. Helm y GitOps — `scripts/08_helm_gitops/`
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_lab_helm_chart_lint_template_install_rollback.sh` | [01_lab_helm_chart_lint_template_install_rollback.md](08_helm_gitops/01_lab_helm_chart_lint_template_install_rollback.md) | [answers](08_helm_gitops/01_lab_helm_chart_lint_template_install_rollback.answers.sh) | [cleanup](../cleanup/08_helm_gitops/01_lab_helm_chart_lint_template_install_rollback.cleanup.sh) |
+| 02 | `02_lab_helm_dependencias_hooks_y_test.sh` | [02_lab_helm_dependencias_hooks_y_test.md](08_helm_gitops/02_lab_helm_dependencias_hooks_y_test.md) | [answers](08_helm_gitops/02_lab_helm_dependencias_hooks_y_test.answers.sh) | [cleanup](../cleanup/08_helm_gitops/02_lab_helm_dependencias_hooks_y_test.cleanup.sh) |
+| 03 | `03_lab_helm_values_schema_y_secretos.sh` | [03_lab_helm_values_schema_y_secretos.md](08_helm_gitops/03_lab_helm_values_schema_y_secretos.md) | [answers](08_helm_gitops/03_lab_helm_values_schema_y_secretos.answers.sh) | [cleanup](../cleanup/08_helm_gitops/03_lab_helm_values_schema_y_secretos.cleanup.sh) |
+| 04 | `04_lab_gitops_argocd_sync_drift_selfheal.sh` | [04_lab_gitops_argocd_sync_drift_selfheal.md](08_helm_gitops/04_lab_gitops_argocd_sync_drift_selfheal.md) | [answers](08_helm_gitops/04_lab_gitops_argocd_sync_drift_selfheal.answers.sh) | [cleanup](../cleanup/08_helm_gitops/04_lab_gitops_argocd_sync_drift_selfheal.cleanup.sh) |
+| 05 | `05_lab_gitops_kustomize_applicationset_rollback.sh` | [05_lab_gitops_kustomize_applicationset_rollback.md](08_helm_gitops/05_lab_gitops_kustomize_applicationset_rollback.md) | [answers](08_helm_gitops/05_lab_gitops_kustomize_applicationset_rollback.answers.sh) | [cleanup](../cleanup/08_helm_gitops/05_lab_gitops_kustomize_applicationset_rollback.cleanup.sh) |
+
+> Los 5 `.answers.sh` fueron ejecutados de punta a punta contra el clúster k3d
+> `tf-lab`. ArgoCD se instala **sin `server`** (sin UI/API) y se verifica por los
+> CRDs con `kubectl`; el `AppProject default` que crearía el server se crea a mano.
+> Los labs 04–05 necesitan que ArgoCD alcance Gitea: los generadores conectan
+> `taskflow-gitea-server` a la red `k3d-tf-lab` y **leen la IP en cada corrida**
+> (no está hardcodeada). El cleanup del 04 borra los CRDs de ArgoCD (cluster-scoped,
+> sobreviven al `helm uninstall`); el del 05 no desinstala ArgoCD porque lo comparte.
+> El monitoring **no se toca**.
+
+### 9. HashiCorp Vault — `scripts/09_hashicorp_vault/`
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 01 | `01_lab_vault_configuracion_servidor.sh` | [01_lab_vault_configuracion_servidor.md](09_hashicorp_vault/01_lab_vault_configuracion_servidor.md) | [answers](09_hashicorp_vault/01_lab_vault_configuracion_servidor.answers.sh) | [cleanup](../cleanup/09_hashicorp_vault/01_lab_vault_configuracion_servidor.cleanup.sh) |
+| 02 | `02_lab_vault_sellado_desellado_rekey.sh` | [02_lab_vault_sellado_desellado_rekey.md](09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.md) | [answers](09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.answers.sh) | [cleanup](../cleanup/09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.cleanup.sh) |
+
+> Los dos `.answers.sh` fueron ejecutados de punta a punta: procesos locales de
+> Vault 2.2.2 sobre `storage "file"`, sin cluster ni Docker. El 02 valida además
+> la barrier, el desellado incremental, el rekey y el auto-unseal `transit` contra
+> un segundo Vault (`edge`). Los cleanups validan cada PID por
+> `/proc/<pid>/cmdline` antes de señalizar y respetan la marca
+> `.taskflow-lab-owner` (se niegan a borrar un escenario ajeno). Nunca usan
+> `SIGKILL` automáticamente. Borrar con `VAULT_CLEANUP_CONFIRM=taskflow-vault`
+> (lab 01) o `=taskflow-vault-seal` (lab 02).
+
 ---
 
 **Nota:** `scripts/setup-debian.sh` **no** es un ejercicio, es el setup base del curso,
@@ -177,3 +210,5 @@ for c in cleanup/01_git/*.cleanup.sh; do bash "$c"; done
 | CI/CD | GitHub CLI (`gh`) autenticado + `act` (opcional, para correr workflows local) |
 | Ansible | `ansible-core`, `ansible-lint`, colección `community.general` |
 | Infrastructure as Code | `kubectl` + cluster k3d (labs 03–04); Terraform se instala solo (SHA256 de HashiCorp); Ansible en el venv compartido `devops-taskflow-tools/venvs/ansible`; `sudo` sin contraseña (lab 05) |
+| Helm y GitOps | clúster k3d `tf-lab` + `helm` + `kubectl`; labs 04–05 requieren el stack de Gitea del módulo 06 (`scripts/06_cicd/00_setup_gitea_local.sh`) |
+| HashiCorp Vault | `curl` + `python3` + `sha256sum`; nada más (Vault se descarga una vez y queda cacheado por SHA256 en `/tmp/opencode/vault-cache`) |
