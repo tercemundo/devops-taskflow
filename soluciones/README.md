@@ -93,7 +93,14 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 ### 5. Ansible — `scripts/05_ansible/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| 01 | `01_lab_generar_proyecto_ansible_debian.sh` | [01_lab_generar_proyecto_ansible_debian.md](05_ansible/01_lab_generar_proyecto_ansible_debian.md) | — | — |
+| 01 | `01_lab_generar_proyecto_ansible_debian.sh` | [01_lab_generar_proyecto_ansible_debian.md](05_ansible/01_lab_generar_proyecto_ansible_debian.md) | [answers](05_ansible/01_lab_generar_proyecto_ansible_debian.answers.sh) | [cleanup](../cleanup/05_ansible/01_lab_generar_proyecto_ansible_debian.cleanup.sh) |
+
+> El `.answers.sh` fue ejecutado de punta a punta con `REQUIRE_ANSIBLE_LINT=1`
+> (lint `production` 0 fallas). El generador instala `ansible-core`,
+> `ansible-lint` y la colección `community.general` en el venv compartido
+> `devops-taskflow-tools/venvs/ansible` sólo si faltan; el cleanup no los borra.
+> Los secretos se generan ya cifrados con Vault (sin texto plano) y la
+> contraseña nunca se imprime.
 
 ### 6. Gitea Actions / CI-CD — `scripts/06_cicd/`
 | # | Script | Solución | Respuesta | Cleanup |
