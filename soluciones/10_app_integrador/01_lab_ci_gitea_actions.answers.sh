@@ -26,6 +26,11 @@ RUNTIME_ENV="/home/devops/devops-taskflow-tools/gitea-runtime/gitea.env"
 REPO_NAME="taskflow-cicd-10-ci"
 RUN_GITEA_LIVE="${RUN_GITEA_LIVE:-0}"
 VENV="${VENV_DIR:-/tmp/opencode/venv-lab10-ci}"
+TOOLS_DIR="/home/devops/devops-taskflow-tools"
+# kubectl/helm/actionlint viven en el directorio de herramientas del curso, que
+# no está en el PATH de una shell no interactiva (systemd, CI, cron).
+export PATH="$TOOLS_DIR/bin:$PATH"
+export KUBECONFIG="${KUBECONFIG:-$TOOLS_DIR/kubeconfig}"
 
 step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 ok()   { printf '    \033[32mOK:\033[0m %s\n' "$*"; }
