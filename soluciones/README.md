@@ -161,6 +161,21 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 | 02 | `02_lab_vault_sellado_desellado_rekey.sh` | [02_lab_vault_sellado_desellado_rekey.md](09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.md) | [answers](09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.answers.sh) | [cleanup](../cleanup/09_hashicorp_vault/02_lab_vault_sellado_desellado_rekey.cleanup.sh) |
 | 03 | `03_lab_external_secrets_vault.sh` | [03_lab_external_secrets_vault.md](09_hashicorp_vault/03_lab_external_secrets_vault.md) | [answers](09_hashicorp_vault/03_lab_external_secrets_vault.answers.sh) | [cleanup](../cleanup/09_hashicorp_vault/03_lab_external_secrets_vault.cleanup.sh) |
 
+### 10. Proyecto integrador — `scripts/10_app_integrador/`
+| # | Script | Solución | Respuesta | Cleanup |
+|---|---|---|---|---|
+| 00 | `00_setup_entorno_integrador.sh` | [00_setup_entorno_integrador.md](10_app_integrador/00_setup_entorno_integrador.md) | [answers](10_app_integrador/00_setup_entorno_integrador.answers.sh) | — (no crea escenario) |
+| 01 | `01_lab_ci_gitea_actions.sh` | [01_lab_ci_gitea_actions.md](10_app_integrador/01_lab_ci_gitea_actions.md) | [answers](10_app_integrador/01_lab_ci_gitea_actions.answers.sh) | [cleanup](../cleanup/10_app_integrador/01_lab_ci_gitea_actions.cleanup.sh) |
+| 02 | `02_lab_build_push_registry.sh` | [02_lab_build_push_registry.md](10_app_integrador/02_lab_build_push_registry.md) | [answers](10_app_integrador/02_lab_build_push_registry.answers.sh) | [cleanup](../cleanup/10_app_integrador/02_lab_build_push_registry.cleanup.sh) |
+| 03 | `03_lab_despliegue_k8s.sh` | [03_lab_despliegue_k8s.md](10_app_integrador/03_lab_despliegue_k8s.md) | [answers](10_app_integrador/03_lab_despliegue_k8s.answers.sh) | [cleanup](../cleanup/10_app_integrador/03_lab_despliegue_k8s.cleanup.sh) |
+| 04 | `04_lab_ingress_microservicios.sh` | [04_lab_ingress_microservicios.md](10_app_integrador/04_lab_ingress_microservicios.md) | [answers](10_app_integrador/04_lab_ingress_microservicios.answers.sh) | [cleanup](../cleanup/10_app_integrador/04_lab_ingress_microservicios.cleanup.sh) |
+| 05 | `05_lab_helm_gitops.sh` | [05_lab_helm_gitops.md](10_app_integrador/05_lab_helm_gitops.md) | [answers](10_app_integrador/05_lab_helm_gitops.answers.sh) | [cleanup](../cleanup/10_app_integrador/05_lab_helm_gitops.cleanup.sh) |
+
+> El módulo 10 es el **integrador**: usa la misma `app/` del repo de punta a
+> punta (CI → imagen → k8s → Ingress → Helm → GitOps). Ver el
+> [README del módulo](10_app_integrador/README.md) para el orden y la limpieza
+> completa.
+
 > Los dos primeros `.answers.sh` fueron ejecutados de punta a punta: procesos locales de
 > Vault 2.2.2 sobre `storage "file"`, sin cluster ni Docker. El 02 valida además
 > la barrier, el desellado incremental, el rekey y el auto-unseal `transit` contra
@@ -220,3 +235,4 @@ for c in cleanup/01_git/*.cleanup.sh; do bash "$c"; done
 | Infrastructure as Code | `kubectl` + cluster k3d (labs 03–04); Terraform se instala solo (SHA256 de HashiCorp); Ansible en el venv compartido `devops-taskflow-tools/venvs/ansible`; `sudo` sin contraseña (lab 05) |
 | Helm y GitOps | clúster k3d `tf-lab` + `helm` + `kubectl`; labs 04–05 requieren el stack de Gitea del módulo 06 (`scripts/06_cicd/00_setup_gitea_local.sh`) |
 | HashiCorp Vault | `curl` + `python3` + `sha256sum` (labs 01–02); `helm` + `kubectl` + clúster k3d `tf-lab` (lab 03) |
+| Proyecto integrador | clúster k3d `tf-lab` con Traefik, registry local `:5000` alcanzable desde los nodos (lab 00), Gitea + runner (módulo 06), ArgoCD (módulo 08); `docker`, `kubectl`, `helm`, `k3d`, `curl`, `python3` |

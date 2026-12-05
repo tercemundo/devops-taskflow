@@ -64,3 +64,11 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 * `01_lab_vault_configuracion_servidor.sh`: `config.hcl` línea por línea, `operator init` (5 shares / threshold 3), desellado por API, motores `kv-v2` independientes, versionado, soft delete/undelete/destroy y métricas.
 * `02_lab_vault_sellado_desellado_rekey.sh`: La barrier (un Vault sellado no entrega nada ni con root token), desellado incremental con share repetida que no suma, **rekey** que invalida las llaves viejas y **auto-unseal** `seal "transit"` contra un segundo Vault.
 * `03_lab_external_secrets_vault.sh`: Vault en Kubernetes y **External Secrets Operator**: `SecretStore`, `ExternalSecret`, rotación automática por `refreshInterval`, fallas por token inválido o Vault sellado, `ClusterSecretStore` y `creationPolicy: Orphan`.
+
+### 10. Proyecto integrador (`scripts/10_app_integrador/`)
+* `00_setup_entorno_integrador.sh`: Verifica toolchain, clúster k3d con `ingressClass traefik` y registry local; hace **alcanzable el registry desde los nodos** (red `k3d-tf-lab` + `certs.d` HTTP) y comprueba un pull real con `crictl`.
+* `01_lab_ci_gitea_actions.sh`: Workflow de CI en Gitea Actions con tres jobs (backend, audit, frontend), tests reales con pytest, caché y matriz de versiones; el runner ejecuta sobre el repo `taskflow-cicd-10-ci`.
+* `02_lab_build_push_registry.sh`: Build multi-stage de las tres imágenes, **tag inmutable por SHA** (no `latest`), verificación de digest y **pull real** del registry; medición de tamaños y `.dockerignore`.
+* `03_lab_despliegue_k8s.sh`: Namespace, ConfigMap y Secret separados, MariaDB en StatefulSet con PVC, Deployments con probes (`/health/ready` vs `/health/live`), Services y rolling update con `maxUnavailable: 0`; el flujo real se prueba por `port-forward`.
+* `04_lab_ingress_microservicios.sh`: Ingress con `ingressClassName: traefik`, enrutado por host y por **path** (`/` → frontend, `/audit` → audit-worker) con `Middleware stripPrefix`, verificación de 404 en host ajeno.
+* `05_lab_helm_gitops.sh`: Chart Helm con overlays dev/prod, instalación adoptando recursos vivos (`--take-ownership --force-conflicts`), `rollback`, y entrega por **ArgoCD**: sync, drift y self-heal.
