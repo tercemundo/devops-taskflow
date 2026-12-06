@@ -28,9 +28,14 @@ Se corre **con sudo**. No es opcional: el script necesita crear el usuario
 
 ## ¿Corre con 4 GB?
 
-Sí, **con swap**, y para todo el curso salvo el módulo 04. Estos son números
-medidos en este repo, no estimaciones: trabajé con el *working set* real de cada
-contenedor (descontando caché de página, que es memoria reclamable).
+Sí, **con swap**, y para todo el curso salvo Observabilidad (módulo 11). Estos
+son números medidos en este repo, no estimaciones: trabajé con el *working set*
+real de cada contenedor (descontando caché de página, que es memoria
+reclamable).
+
+Observabilidad va al final justamente por esto: es el único módulo que no entra
+en 4 GB, así que conviene dejarlo para cuando el resto del recorrido ya está
+hecho y se puede subir la VM a 8 GB.
 
 ### Clúster base, recién creado y vacío
 
@@ -54,7 +59,7 @@ Ese es el piso: lo que cuesta tener Kubernetes y Traefik andando, sin ningún la
 | App del integrador (frontend + API ×2 + worker) | ~155 MiB | módulo 10 |
 | **App + ArgoCD + Vault + MariaDB** | **~950 MiB** | módulos 08–10 |
 | Gitea + runner + registry (fuera del clúster) | ~350 MiB | módulos 06 y 10 |
-| **Prometheus + Grafana + Loki + Tempo** | **~1.6 GiB** | módulo 04 |
+| **Prometheus + Grafana + Loki + Tempo** | **~1.6 GiB** | módulo 11 |
 
 El stack de observabilidad solo pesa más que todo el resto del curso junto:
 **1411 MiB medidos solo en el nodo server**. Por eso el setup **no** lo instala
@@ -69,9 +74,8 @@ por defecto.
 | + módulos 08–10 (ArgoCD, Vault, MariaDB, app: ~950 MiB) | ~2.1 GiB |
 | + Gitea, runner y registry (~350 MiB) | ~2.45 GiB |
 | **Con 4 GB quedan ~1.5 GiB libres** | ✅ entra |
-| + módulo 04 (observabilidad, ~1.6 GiB) | **~4.05 GiB** |
+| + módulo 11 (observabilidad, ~1.6 GiB) | **~4.05 GiB** |
 | **Con 4 GB no entra** | ❌ necesita 8 GB |
-
 ### Por qué el swap es obligatorio, no opcional
 
 Con 4 GB y ~2.45 GiB en uso, el margen es de 1.5 GiB. Alcanza para el uso
@@ -80,7 +84,7 @@ normal, pero hay tres picos que lo rompen:
 1. **El build de la imagen del frontend (Node).** Es el pico más alto del
    curso: el compilador de Vite más `npm install` pueden pedir 800 MiB–1 GiB
    de golpe, dentro de un contenedor que además compite con el clúster.
-2. **El primer arranque de Prometheus**, si decidís hacer el módulo 04: indexa
+2. **El primer arranque de Prometheus**, si decidís hacer el módulo 11: indexa
    el WAL y pide memoria en ráfaga.
 3. **Los builds de Docker en general** (módulos 02, 06 y 10).
 
@@ -284,7 +288,7 @@ OK    2 agents
 # todo, sin observabilidad (recomendado con 4 GB)
 sudo bash scripts/setup-debian.sh
 
-# incluye Prometheus + Grafana + Loki + Tempo (módulo 04; pide ~1.6 GiB más)
+# incluye Prometheus + Grafana + Loki + Tempo (módulo 11; pide ~1.6 GiB más)
 sudo -E WITH_MONITORING=1 bash scripts/setup-debian.sh
 
 # sólo herramientas, sin crear el clúster
@@ -327,6 +331,61 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: cualquier.local' http://127.0
 
 Si las tres primeras responden y el último devuelve un código HTTP (404 está
 bien: significa que Traefik contestó), el entorno está listo.
+
+---
+
+## Cerrar un módulo y liberar imágenes
+
+Cada módulo baja imágenes base (nginx, busybox, mariadb, python…) que después
+quedan ocupando disco. `scripts/clean-img.sh` cierra el módulo en un solo paso:
+
+```bash
+bash scripts/clean-img.sh 02_docker          # muestra el plan, NO borra
+bash scripts/clean-img.sh 02_docker --yes    # ejecuta
+```
+
+Hace tres cosas:
+
+1. Corre todos los `cleanup/*.cleanup.sh` del módulo (contenedores, redes,
+   volúmenes, directorios `/tmp/lab-*`).
+2. Borra **sólo** las imágenes que ese módulo introdujo y que ningún módulo
+   posterior vuelve a necesitar.
+3. Limpia la caché de build.
+
+**Qué se conserva siempre:** `rancher/k3s*`, `ghcr.io/k3d-io/*` (la
+infraestructura del clúster, que si se borra no arranca), y cualquier imagen que
+tenga un contenedor vivo.
+
+**Por qué no borra todo:** si el criterio fuera "borrar todo lo que no esté
+protegido", cerrar el módulo 01 borraría imágenes que en realidad descargó el
+02. Por eso cada módulo declara las suyas y se consulta el orden: una imagen que
+reaparece más adelante se conserva para no tener que bajarla de nuevo.
+
+Ejemplo real, cerrando el 02:
+
+```
+SE CONSERVA
+  mariadb:11.4          (la necesita un módulo posterior)
+  python:3.12-slim      (la necesita un módulo posterior)
+  registry:2            (la necesita un módulo posterior)
+SE BORRA
+  alpine:3.20
+```
+
+Si querés conservar alguna imagen puntual:
+
+```bash
+bash scripts/clean-img.sh 02_docker --yes --keep nginx:1.27-alpine
+```
+
+Una alternativa más agresiva, si te quedás sin disco y no te importa volver a
+descargar todo:
+
+```bash
+docker system prune -a    # borra TODO lo no usado, incluido k3s: el clúster se rompe
+```
+
+Por eso no se recomienda: `k3d` necesita sus imágenes para recrear los nodos.
 
 ---
 

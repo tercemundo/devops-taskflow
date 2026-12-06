@@ -28,7 +28,7 @@ Ingress con Traefik y entrega GitOps con Helm + ArgoCD.
 | Disco | 25 GB | 40 GB |
 | SO | Debian 12 (bookworm), amd64 | igual |
 
-El módulo 04 (observabilidad) instala Prometheus, Grafana, Loki y Tempo, que
+El módulo 11 (observabilidad) instala Prometheus, Grafana, Loki y Tempo, que
 suman **~1.6 GiB de RAM**. Por eso no se instala por defecto: con 4 GB de RAM
 conviene saltearlo o sumar swap.
 
@@ -156,7 +156,7 @@ sudo bash scripts/setup-debian.sh
 # ir módulo por módulo: 01 → 02 → 03 → 05 → 06 → 07 → 08 → 09 → 10
 ```
 
-Para el módulo 04, sumá swap o RAM y corré:
+Para el módulo 11, sumá swap o RAM y corré:
 
 ```bash
 sudo -E WITH_MONITORING=1 bash scripts/setup-debian.sh
