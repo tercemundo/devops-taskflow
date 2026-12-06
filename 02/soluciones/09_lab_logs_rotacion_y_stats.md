@@ -81,6 +81,24 @@ Rotación **global** para contenedores nuevos, en `/etc/docker/daemon.json`:
 bash 02/soluciones/09_lab_logs_rotacion_y_stats.answers.sh
 ```
 
+## Ascii-cinema
+
+La corrida completa de este ejercicio quedó grabada:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 02/soluciones/09_lab_logs_rotacion_y_stats.cast
+```
+
+Muestra el escenario recién generado y la solución ejecutándose paso a paso, con
+las verificaciones reales al final. La grabación se acelera o se frena con
+`--speed 2` o `--speed 0.5`.
+
+Regenerarla (rehace el escenario desde cero antes de grabar):
+
+```bash
+bash scripts/record-lab.sh 02 09_lab_logs_rotacion_y_stats
+```
+
 ## 7. Limpieza
 
 ```bash

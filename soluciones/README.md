@@ -5,24 +5,42 @@ Un archivo `.md` por cada script generador de la carpeta `scripts/`, más su
 
 ## Estructura
 
+Cada módulo es una carpeta que contiene sus tres árboles:
+
 ```
-scripts/    <mod>/<NN_n>.sh          ← genera el escenario en /tmp/lab-*
-soluciones/ <mod>/<NN_n>.md          ← respuesta explicada con comandos y salida esperada
-soluciones/ <mod>/<NN_n>.answers.sh   ← la misma respuesta, ejecutable y auto-verificable
-cleanup/    <mod>/<NN_n>.cleanup.sh   ← borra SOLO el escenario de ese ejercicio
+01/scripts/<NN_n>.sh            ← genera el escenario en /tmp/lab-*
+01/soluciones/<NN_n>.md         ← respuesta explicada, con su ascii-cinema (.cast)
+01/soluciones/<NN_n>.answers.sh ← la misma respuesta, ejecutable y auto-verificable
+01/cleanup/<NN_n>.cleanup.sh    ← borra SOLO el escenario de ese ejercicio
 ```
+
+Los módulos `01`, `02` y `03` ya usan este esquema. Los demás conservan el
+anterior (`scripts/<mod>/`, `soluciones/<mod>/`, `cleanup/<mod>/`).
 
 ## Cómo usarlo
 
 ```bash
 # 1) generar el escenario
-bash scripts/01_git/03_stash_worktree_flujo_paralelo.sh
+bash 01/scripts/03_stash_worktree_flujo_paralelo.sh
 
 # 2) resolver a mano siguiendo el .md, o ver la respuesta completa:
-bash soluciones/01_git/03_stash_worktree_flujo_paralelo.answers.sh
+bash 01/soluciones/03_stash_worktree_flujo_paralelo.answers.sh
 
 # 3) limpiar cuando terminás
-bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
+bash 01/cleanup/03_stash_worktree_flujo_paralelo.cleanup.sh
+```
+
+Cada solución tiene además su **ascii-cinema**: la corrida completa grabada con
+asciinema, en `<mod>/soluciones/<lab>.cast`.
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 01/soluciones/03_stash_worktree_flujo_paralelo.cast
+```
+
+Para regenerarlo:
+
+```bash
+bash scripts/record-lab.sh 01 03_stash_worktree_flujo_paralelo
 ```
 
 > Los `.answers.sh` son no interactivos y terminan con un checklist de verificaciones
@@ -30,45 +48,45 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 
 ## Índice
 
-### 1. Git Mastery — `scripts/01_git/`
+### 1. Git Mastery — `01/scripts/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| 01 | `01_setup_conflictos_rebase.sh` | [01_setup_conflictos_rebase.md](01_git/01_setup_conflictos_rebase.md) | [answers](01_git/01_setup_conflictos_rebase.answers.sh) | [cleanup](../cleanup/01_git/01_setup_conflictos_rebase.cleanup.sh) |
-| 02 | `02_rescate_reflog_y_hooks.sh` | [02_rescate_reflog_y_hooks.md](01_git/02_rescate_reflog_y_hooks.md) | [answers](01_git/02_rescate_reflog_y_hooks.answers.sh) | [cleanup](../cleanup/01_git/02_rescate_reflog_y_hooks.cleanup.sh) |
-| 03 | `03_stash_worktree_flujo_paralelo.sh` | [03_stash_worktree_flujo_paralelo.md](01_git/03_stash_worktree_flujo_paralelo.md) | [answers](01_git/03_stash_worktree_flujo_paralelo.answers.sh) | [cleanup](../cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh) |
-| 04 | `04_cherry_pick_revert_integracion.sh` | [04_cherry_pick_revert_integracion.md](01_git/04_cherry_pick_revert_integracion.md) | [answers](01_git/04_cherry_pick_revert_integracion.answers.sh) | [cleanup](../cleanup/01_git/04_cherry_pick_revert_integracion.cleanup.sh) |
-| 05 | `05_bisect_regresion_y_versionado.sh` | [05_bisect_regresion_y_versionado.md](01_git/05_bisect_regresion_y_versionado.md) | [answers](01_git/05_bisect_regresion_y_versionado.answers.sh) | [cleanup](../cleanup/01_git/05_bisect_regresion_y_versionado.cleanup.sh) |
-| 06 | `06_remoto_rebase_y_force_with_lease.sh` | [06_remoto_rebase_y_force_with_lease.md](01_git/06_remoto_rebase_y_force_with_lease.md) | [answers](01_git/06_remoto_rebase_y_force_with_lease.answers.sh) | [cleanup](../cleanup/01_git/06_remoto_rebase_y_force_with_lease.cleanup.sh) |
+| 01 | `01_setup_conflictos_rebase.sh` | [01_setup_conflictos_rebase.md](../01/soluciones/01_setup_conflictos_rebase.md) | [answers](../01/soluciones/01_setup_conflictos_rebase.answers.sh) | [cleanup](../01/cleanup/01_setup_conflictos_rebase.cleanup.sh) |
+| 02 | `02_rescate_reflog_y_hooks.sh` | [02_rescate_reflog_y_hooks.md](../01/soluciones/02_rescate_reflog_y_hooks.md) | [answers](../01/soluciones/02_rescate_reflog_y_hooks.answers.sh) | [cleanup](../01/cleanup/02_rescate_reflog_y_hooks.cleanup.sh) |
+| 03 | `03_stash_worktree_flujo_paralelo.sh` | [03_stash_worktree_flujo_paralelo.md](../01/soluciones/03_stash_worktree_flujo_paralelo.md) | [answers](../01/soluciones/03_stash_worktree_flujo_paralelo.answers.sh) | [cleanup](../01/cleanup/03_stash_worktree_flujo_paralelo.cleanup.sh) |
+| 04 | `04_cherry_pick_revert_integracion.sh` | [04_cherry_pick_revert_integracion.md](../01/soluciones/04_cherry_pick_revert_integracion.md) | [answers](../01/soluciones/04_cherry_pick_revert_integracion.answers.sh) | [cleanup](../01/cleanup/04_cherry_pick_revert_integracion.cleanup.sh) |
+| 05 | `05_bisect_regresion_y_versionado.sh` | [05_bisect_regresion_y_versionado.md](../01/soluciones/05_bisect_regresion_y_versionado.md) | [answers](../01/soluciones/05_bisect_regresion_y_versionado.answers.sh) | [cleanup](../01/cleanup/05_bisect_regresion_y_versionado.cleanup.sh) |
+| 06 | `06_remoto_rebase_y_force_with_lease.sh` | [06_remoto_rebase_y_force_with_lease.md](../01/soluciones/06_remoto_rebase_y_force_with_lease.md) | [answers](../01/soluciones/06_remoto_rebase_y_force_with_lease.answers.sh) | [cleanup](../01/cleanup/06_remoto_rebase_y_force_with_lease.cleanup.sh) |
 
-### 2. Docker & Compose — `scripts/02_docker/`
+### 2. Docker & Compose — `02/scripts/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| 01 | `01_lab_volumenes_y_persistencia.sh` | [01_lab_volumenes_y_persistencia.md](02_docker/01_lab_volumenes_y_persistencia.md) | [answers](02_docker/01_lab_volumenes_y_persistencia.answers.sh) | [cleanup](../cleanup/02_docker/01_lab_volumenes_y_persistencia.cleanup.sh) |
-| 02 | `02_lab_multistage_optimizacion.sh` | [02_lab_multistage_optimizacion.md](02_docker/02_lab_multistage_optimizacion.md) | [answers](02_docker/02_lab_multistage_optimizacion.answers.sh) | [cleanup](../cleanup/02_docker/02_lab_multistage_optimizacion.cleanup.sh) |
-| 03 | `03_lab_redes_aisladas_compose.sh` | [03_lab_redes_aisladas_compose.md](02_docker/03_lab_redes_aisladas_compose.md) | [answers](02_docker/03_lab_redes_aisladas_compose.answers.sh) | [cleanup](../cleanup/02_docker/03_lab_redes_aisladas_compose.cleanup.sh) |
-| 04 | `04_lab_save_load_y_export_import.sh` | [04_lab_save_load_y_export_import.md](02_docker/04_lab_save_load_y_export_import.md) | [answers](02_docker/04_lab_save_load_y_export_import.answers.sh) | [cleanup](../cleanup/02_docker/04_lab_save_load_y_export_import.cleanup.sh) |
-| 05 | `05_lab_registry_privado_push_pull.sh` | [05_lab_registry_privado_push_pull.md](02_docker/05_lab_registry_privado_push_pull.md) | [answers](02_docker/05_lab_registry_privado_push_pull.answers.sh) | [cleanup](../cleanup/02_docker/05_lab_registry_privado_push_pull.cleanup.sh) |
-| 06 | `06_lab_variables_entorno_e_env_file.sh` | [06_lab_variables_entorno_e_env_file.md](02_docker/06_lab_variables_entorno_e_env_file.md) | [answers](02_docker/06_lab_variables_entorno_e_env_file.answers.sh) | [cleanup](../cleanup/02_docker/06_lab_variables_entorno_e_env_file.cleanup.sh) |
-| 07 | `07_lab_build_args_labels_y_cache.sh` | [07_lab_build_args_labels_y_cache.md](02_docker/07_lab_build_args_labels_y_cache.md) | [answers](02_docker/07_lab_build_args_labels_y_cache.answers.sh) | [cleanup](../cleanup/02_docker/07_lab_build_args_labels_y_cache.cleanup.sh) |
-| 08 | `08_lab_healthcheck_restart_y_diagnostico.sh` | [08_lab_healthcheck_restart_y_diagnostico.md](02_docker/08_lab_healthcheck_restart_y_diagnostico.md) | [answers](02_docker/08_lab_healthcheck_restart_y_diagnostico.answers.sh) | [cleanup](../cleanup/02_docker/08_lab_healthcheck_restart_y_diagnostico.cleanup.sh) |
-| 09 | `09_lab_logs_rotacion_y_stats.sh` | [09_lab_logs_rotacion_y_stats.md](02_docker/09_lab_logs_rotacion_y_stats.md) | [answers](02_docker/09_lab_logs_rotacion_y_stats.answers.sh) | [cleanup](../cleanup/02_docker/09_lab_logs_rotacion_y_stats.cleanup.sh) |
+| 01 | `01_lab_volumenes_y_persistencia.sh` | [01_lab_volumenes_y_persistencia.md](../02/soluciones/01_lab_volumenes_y_persistencia.md) | [answers](../02/soluciones/01_lab_volumenes_y_persistencia.answers.sh) | [cleanup](../02/cleanup/01_lab_volumenes_y_persistencia.cleanup.sh) |
+| 02 | `02_lab_multistage_optimizacion.sh` | [02_lab_multistage_optimizacion.md](../02/soluciones/02_lab_multistage_optimizacion.md) | [answers](../02/soluciones/02_lab_multistage_optimizacion.answers.sh) | [cleanup](../02/cleanup/02_lab_multistage_optimizacion.cleanup.sh) |
+| 03 | `03_lab_redes_aisladas_compose.sh` | [03_lab_redes_aisladas_compose.md](../02/soluciones/03_lab_redes_aisladas_compose.md) | [answers](../02/soluciones/03_lab_redes_aisladas_compose.answers.sh) | [cleanup](../02/cleanup/03_lab_redes_aisladas_compose.cleanup.sh) |
+| 04 | `04_lab_save_load_y_export_import.sh` | [04_lab_save_load_y_export_import.md](../02/soluciones/04_lab_save_load_y_export_import.md) | [answers](../02/soluciones/04_lab_save_load_y_export_import.answers.sh) | [cleanup](../02/cleanup/04_lab_save_load_y_export_import.cleanup.sh) |
+| 05 | `05_lab_registry_privado_push_pull.sh` | [05_lab_registry_privado_push_pull.md](../02/soluciones/05_lab_registry_privado_push_pull.md) | [answers](../02/soluciones/05_lab_registry_privado_push_pull.answers.sh) | [cleanup](../02/cleanup/05_lab_registry_privado_push_pull.cleanup.sh) |
+| 06 | `06_lab_variables_entorno_e_env_file.sh` | [06_lab_variables_entorno_e_env_file.md](../02/soluciones/06_lab_variables_entorno_e_env_file.md) | [answers](../02/soluciones/06_lab_variables_entorno_e_env_file.answers.sh) | [cleanup](../02/cleanup/06_lab_variables_entorno_e_env_file.cleanup.sh) |
+| 07 | `07_lab_build_args_labels_y_cache.sh` | [07_lab_build_args_labels_y_cache.md](../02/soluciones/07_lab_build_args_labels_y_cache.md) | [answers](../02/soluciones/07_lab_build_args_labels_y_cache.answers.sh) | [cleanup](../02/cleanup/07_lab_build_args_labels_y_cache.cleanup.sh) |
+| 08 | `08_lab_healthcheck_restart_y_diagnostico.sh` | [08_lab_healthcheck_restart_y_diagnostico.md](../02/soluciones/08_lab_healthcheck_restart_y_diagnostico.md) | [answers](../02/soluciones/08_lab_healthcheck_restart_y_diagnostico.answers.sh) | [cleanup](../02/cleanup/08_lab_healthcheck_restart_y_diagnostico.cleanup.sh) |
+| 09 | `09_lab_logs_rotacion_y_stats.sh` | [09_lab_logs_rotacion_y_stats.md](../02/soluciones/09_lab_logs_rotacion_y_stats.md) | [answers](../02/soluciones/09_lab_logs_rotacion_y_stats.answers.sh) | [cleanup](../02/cleanup/09_lab_logs_rotacion_y_stats.cleanup.sh) |
 
 > Los 9 `.answers.sh` de este módulo fueron ejecutados de punta a punta en el host
 > (daemon Docker real). Todos los recursos usan prefijo `tf-lab-*` o nombres propios
 > del ejercicio, y puertos altos (18080/18081/18090) para no pisar servicios del host.
 
-### 3. Kubernetes — `scripts/03_kubernetes/`
+### 3. Kubernetes — `03/scripts/`
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
-| 01 | `01_lab_pods_deployments_estrategias.sh` | [01_lab_pods_deployments_estrategias.md](03_kubernetes/01_lab_pods_deployments_estrategias.md) | [answers](03_kubernetes/01_lab_pods_deployments_estrategias.answers.sh) | [cleanup](../cleanup/03_kubernetes/01_lab_pods_deployments_estrategias.cleanup.sh) |
-| 02 | `02_lab_sondas_probes_y_recursos.sh` | [02_lab_sondas_probes_y_recursos.md](03_kubernetes/02_lab_sondas_probes_y_recursos.md) | [answers](03_kubernetes/02_lab_sondas_probes_y_recursos.answers.sh) | [cleanup](../cleanup/03_kubernetes/02_lab_sondas_probes_y_recursos.cleanup.sh) |
-| 03 | `03_lab_configmaps_secrets_y_volumenes.sh` | [03_lab_configmaps_secrets_y_volumenes.md](03_kubernetes/03_lab_configmaps_secrets_y_volumenes.md) | [answers](03_kubernetes/03_lab_configmaps_secrets_y_volumenes.answers.sh) | [cleanup](../cleanup/03_kubernetes/03_lab_configmaps_secrets_y_volumenes.cleanup.sh) |
-| 04 | `04_lab_dryrun_y_manifiestos.sh` | [04_lab_dryrun_y_manifiestos.md](03_kubernetes/04_lab_dryrun_y_manifiestos.md) | [answers](03_kubernetes/04_lab_dryrun_y_manifiestos.answers.sh) | [cleanup](../cleanup/03_kubernetes/04_lab_dryrun_y_manifiestos.cleanup.sh) |
-| 05 | `05_lab_taints_y_tolerations.sh` | [05_lab_taints_y_tolerations.md](03_kubernetes/05_lab_taints_y_tolerations.md) | [answers](03_kubernetes/05_lab_taints_y_tolerations.answers.sh) | [cleanup](../cleanup/03_kubernetes/05_lab_taints_y_tolerations.cleanup.sh) |
-| 06 | `06_lab_requests_limits_y_qos.sh` | [06_lab_requests_limits_y_qos.md](03_kubernetes/06_lab_requests_limits_y_qos.md) | [answers](03_kubernetes/06_lab_requests_limits_y_qos.answers.sh) | [cleanup](../cleanup/03_kubernetes/06_lab_requests_limits_y_qos.cleanup.sh) |
-| 07 | `07_lab_nodes_affinity_y_drain.sh` | [07_lab_nodes_affinity_y_drain.md](03_kubernetes/07_lab_nodes_affinity_y_drain.md) | [answers](03_kubernetes/07_lab_nodes_affinity_y_drain.answers.sh) | [cleanup](../cleanup/03_kubernetes/07_lab_nodes_affinity_y_drain.cleanup.sh) |
-| 08 | `08_lab_services_y_networkpolicy.sh` | [08_lab_services_y_networkpolicy.md](03_kubernetes/08_lab_services_y_networkpolicy.md) | [answers](03_kubernetes/08_lab_services_y_networkpolicy.answers.sh) | [cleanup](../cleanup/03_kubernetes/08_lab_services_y_networkpolicy.cleanup.sh) |
-| 09 | `09_lab_mariadb_statefulset_y_pvc.sh` | [09_lab_mariadb_statefulset_y_pvc.md](03_kubernetes/09_lab_mariadb_statefulset_y_pvc.md) | [answers](03_kubernetes/09_lab_mariadb_statefulset_y_pvc.answers.sh) | [cleanup](../cleanup/03_kubernetes/09_lab_mariadb_statefulset_y_pvc.cleanup.sh) |
+| 01 | `01_lab_pods_deployments_estrategias.sh` | [01_lab_pods_deployments_estrategias.md](../03/soluciones/01_lab_pods_deployments_estrategias.md) | [answers](../03/soluciones/01_lab_pods_deployments_estrategias.answers.sh) | [cleanup](../03/cleanup/01_lab_pods_deployments_estrategias.cleanup.sh) |
+| 02 | `02_lab_sondas_probes_y_recursos.sh` | [02_lab_sondas_probes_y_recursos.md](../03/soluciones/02_lab_sondas_probes_y_recursos.md) | [answers](../03/soluciones/02_lab_sondas_probes_y_recursos.answers.sh) | [cleanup](../03/cleanup/02_lab_sondas_probes_y_recursos.cleanup.sh) |
+| 03 | `03_lab_configmaps_secrets_y_volumenes.sh` | [03_lab_configmaps_secrets_y_volumenes.md](../03/soluciones/03_lab_configmaps_secrets_y_volumenes.md) | [answers](../03/soluciones/03_lab_configmaps_secrets_y_volumenes.answers.sh) | [cleanup](../03/cleanup/03_lab_configmaps_secrets_y_volumenes.cleanup.sh) |
+| 04 | `04_lab_dryrun_y_manifiestos.sh` | [04_lab_dryrun_y_manifiestos.md](../03/soluciones/04_lab_dryrun_y_manifiestos.md) | [answers](../03/soluciones/04_lab_dryrun_y_manifiestos.answers.sh) | [cleanup](../03/cleanup/04_lab_dryrun_y_manifiestos.cleanup.sh) |
+| 05 | `05_lab_taints_y_tolerations.sh` | [05_lab_taints_y_tolerations.md](../03/soluciones/05_lab_taints_y_tolerations.md) | [answers](../03/soluciones/05_lab_taints_y_tolerations.answers.sh) | [cleanup](../03/cleanup/05_lab_taints_y_tolerations.cleanup.sh) |
+| 06 | `06_lab_requests_limits_y_qos.sh` | [06_lab_requests_limits_y_qos.md](../03/soluciones/06_lab_requests_limits_y_qos.md) | [answers](../03/soluciones/06_lab_requests_limits_y_qos.answers.sh) | [cleanup](../03/cleanup/06_lab_requests_limits_y_qos.cleanup.sh) |
+| 07 | `07_lab_nodes_affinity_y_drain.sh` | [07_lab_nodes_affinity_y_drain.md](../03/soluciones/07_lab_nodes_affinity_y_drain.md) | [answers](../03/soluciones/07_lab_nodes_affinity_y_drain.answers.sh) | [cleanup](../03/cleanup/07_lab_nodes_affinity_y_drain.cleanup.sh) |
+| 08 | `08_lab_services_y_networkpolicy.sh` | [08_lab_services_y_networkpolicy.md](../03/soluciones/08_lab_services_y_networkpolicy.md) | [answers](../03/soluciones/08_lab_services_y_networkpolicy.answers.sh) | [cleanup](../03/cleanup/08_lab_services_y_networkpolicy.cleanup.sh) |
+| 09 | `09_lab_mariadb_statefulset_y_pvc.sh` | [09_lab_mariadb_statefulset_y_pvc.md](../03/soluciones/09_lab_mariadb_statefulset_y_pvc.md) | [answers](../03/soluciones/09_lab_mariadb_statefulset_y_pvc.answers.sh) | [cleanup](../03/cleanup/09_lab_mariadb_statefulset_y_pvc.cleanup.sh) |
 
 > Los 9 `.answers.sh` fueron ejecutados de punta a punta en un clúster k3d con K3s
 > `v1.35.5+k3s1`. Los 9 cleanups también fueron probados dos veces consecutivas para
@@ -219,7 +237,7 @@ Cada ejercicio tiene su `.cleanup.sh` en `cleanup/<mod>/`.
 
 ```bash
 # limpiar todo el módulo git
-for c in cleanup/01_git/*.cleanup.sh; do bash "$c"; done
+for c in 01/cleanup/*.cleanup.sh; do bash "$c"; done
 ```
 
 ## Requisitos previos por bloque

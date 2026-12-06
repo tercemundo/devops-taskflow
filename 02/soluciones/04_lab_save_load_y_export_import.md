@@ -87,6 +87,24 @@ bash 02/soluciones/04_lab_save_load_y_export_import.answers.sh
 Comprueba: el TAR existe y contiene `manifest.json`, la imagen se restaura y arranca,
 el `.tar.gz` pesa menos que el `.tar`, y la imagen importada perdió el `CMD`.
 
+## Ascii-cinema
+
+La corrida completa de este ejercicio quedó grabada:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 02/soluciones/04_lab_save_load_y_export_import.cast
+```
+
+Muestra el escenario recién generado y la solución ejecutándose paso a paso, con
+las verificaciones reales al final. La grabación se acelera o se frena con
+`--speed 2` o `--speed 0.5`.
+
+Regenerarla (rehace el escenario desde cero antes de grabar):
+
+```bash
+bash scripts/record-lab.sh 02 04_lab_save_load_y_export_import
+```
+
 ## 6. Limpieza
 
 ```bash

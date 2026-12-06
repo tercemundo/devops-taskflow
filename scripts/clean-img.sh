@@ -59,13 +59,20 @@ ROOT="$(cd "$HERE/.." && pwd)"
 if [[ -z "$MODULO" ]]; then
   echo "Uso: bash scripts/clean-img.sh <modulo> [--yes] [--keep imagen]" >&2
   mods=()
-  for d in "$HERE"/[0-9]*/; do mods+=("$(basename "$d")"); done
+  # Esquema v3: 01/, 02/, 03/ en la raíz del repo.
+  for d in "$ROOT"/[0-9][0-9]/; do
+    [[ -d "$d" ]] && mods+=("$(basename "$d")")
+  done
+  # Esquema anterior: scripts/<nombre>/.
+  for d in "$HERE"/[0-9][0-9]_*/; do
+    [[ -d "$d" ]] && mods+=("$(basename "$d")")
+  done
   echo "Módulos: ${mods[*]}" >&2
   exit 1
 fi
 
 case "$MODULO" in
-  [0-9][0-9]_*) ;;
+  [0-9][0-9]|[0-9][0-9]_*) ;;
   *) echo "ERROR: nombre de módulo inesperado: $MODULO" >&2; exit 1 ;;
 esac
 
@@ -78,11 +85,12 @@ docker info >/dev/null 2>&1 || { echo "ERROR: el daemon de Docker no responde" >
 
 # Imágenes que introduce cada módulo (lo que los labs bajan o construyen).
 # Se listan como prefijos/glob; '*' se expande con [[ == ]].
+# Los módulos 01-03 usan el nombre corto (01/02/03); el resto, el nombre largo.
 declare -A IMGS_MODULO=(
-  [01_git]=""
-  [02_docker]="alpine:3.20 mariadb:11.4 python:3.12 python:3.12-slim
+  [01]=""
+  [02]="alpine:3.20 mariadb:11.4 python:3.12 python:3.12-slim
               taskflow-api:* tf-lab-*"
-  [03_kubernetes]="busybox:1.36 mariadb:11.4 nginx:1.25-alpine nginx:1.27-alpine python:3.12-slim"
+  [03]="busybox:1.36 mariadb:11.4 nginx:1.25-alpine nginx:1.27-alpine python:3.12-slim"
   [05_ansible]=""
   [06_cicd]="gitea/gitea:28.4.0 gitea/runner:5-dind python:3.12-alpine registry:2"
   [06_github_actions]=""
@@ -95,7 +103,7 @@ declare -A IMGS_MODULO=(
 
 # Orden de los módulos, para saber qué viene "después".
 # Observabilidad va al final: es el módulo más pesado (necesita 8 GB de RAM).
-ORDEN=(01_git 02_docker 03_kubernetes 05_ansible 06_cicd 06_github_actions
+ORDEN=(01 02 03 05_ansible 06_cicd 06_github_actions
        07_infraascode 08_helm_gitops 09_hashicorp_vault 10_app_integrador
        11_observabilidad)
 
@@ -139,10 +147,18 @@ for k in "${EXTRA_KEEP[@]+"${EXTRA_KEEP[@]}"}"; do PROTEGIDAS+=" $k"; done
 # ----------------------------------------------------------------------------
 # 1) Cleanups del módulo
 # ----------------------------------------------------------------------------
-CLEANUP_DIR="$ROOT/cleanup/$MODULO"
+# Localizar la carpeta de cleanups. Los módulos 01-03 usan el esquema v3
+# (<NN>/cleanup); el resto sigue en cleanup/<nombre>/.
+CLEANUP_DIR=""
+if [[ "$MODULO" =~ ^[0-9][0-9]$ ]]; then
+  [[ -d "$ROOT/$MODULO/cleanup" ]] && CLEANUP_DIR="$ROOT/$MODULO/cleanup"
+else
+  [[ -d "$ROOT/cleanup/$MODULO" ]] && CLEANUP_DIR="$ROOT/cleanup/$MODULO"
+fi
+
 step "Cleanups de $MODULO"
-if [[ ! -d "$CLEANUP_DIR" ]]; then
-  warn "no hay carpeta cleanup/$MODULO (el módulo no deja recursos propios)"
+if [[ -z "$CLEANUP_DIR" ]]; then
+  warn "no hay carpeta de cleanup para $MODULO (el módulo no deja recursos propios)"
 elif ! compgen -G "$CLEANUP_DIR/*.cleanup.sh" >/dev/null; then
   warn "cleanup/$MODULO existe pero no tiene .cleanup.sh"
 else

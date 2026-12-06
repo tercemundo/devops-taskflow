@@ -334,8 +334,50 @@ bien: significa que Traefik contestó), el entorno está listo.
 
 ---
 
-## Cerrar un módulo y liberar imágenes
+## Ascii-cinema de las soluciones
 
+Cada solución de los módulos 01, 02 y 03 tiene su corrida grabada en un `.cast`
+de asciinema, al lado del `.md`:
+
+```
+03/soluciones/01_lab_pods_deployments_estrategias.cast
+```
+
+Reproducir una:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play \
+  03/soluciones/01_lab_pods_deployments_estrategias.cast
+```
+
+Controles: `--speed 2` acelera, `--speed 0.5` frena, `Ctrl-C` corta.
+
+Regrabar un ejercicio (rehace el escenario desde cero, corre el setup y graba
+la solución):
+
+```bash
+bash scripts/record-lab.sh 03 01_lab_pods_deployments_estrategias
+```
+
+Los labs corren en décimas de segundo, así que el script reescribe los tiempos
+del `.cast` a 8 ms por carácter visible (tope de 0,6 s por bloque). Sin eso la
+reproducción es instantánea y no se lee.
+
+**Requisito:** `asciinema` en `~/devops-taskflow-tools/venvs/asciinema`. El
+script de setup no lo instala; creálo con:
+
+```bash
+python3 -m venv ~/devops-taskflow-tools/venvs/asciinema
+~/devops-taskflow-tools/venvs/asciinema/bin/pip install asciinema
+```
+
+**Sobre secretos:** el `.cast` contiene todo lo que imprime el ejercicio. Los
+labs usan credenciales ficticias (`rootsecret`, `cambiame`), nunca reales. Si
+adaptás un ejercicio que use un secreto de verdad, no lo grabes.
+
+---
+
+## Cerrar un módulo y liberar imágenes
 Cada módulo baja imágenes base (nginx, busybox, mariadb, python…) que después
 quedan ocupando disco. `scripts/clean-img.sh` cierra el módulo en un solo paso:
 

@@ -290,6 +290,24 @@ checks finales de identidad y persistencia. Nunca imprime las contraseñas.
 
 ---
 
+## Ascii-cinema
+
+La corrida completa de este ejercicio quedó grabada:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 03/soluciones/09_lab_mariadb_statefulset_y_pvc.cast
+```
+
+Muestra el escenario recién generado y la solución ejecutándose paso a paso, con
+las verificaciones reales al final. La grabación se acelera o se frena con
+`--speed 2` o `--speed 0.5`.
+
+Regenerarla (rehace el escenario desde cero antes de grabar):
+
+```bash
+bash scripts/record-lab.sh 03 09_lab_mariadb_statefulset_y_pvc
+```
+
 ## 10. Limpieza
 
 ```bash

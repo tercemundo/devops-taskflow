@@ -1,0 +1,13 @@
+{"version": 2, "width": 100, "height": 32, "timestamp": 1796587645, "idle_time_limit": 2.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "TaskFlow - 02/02_lab_multistage_optimizacion"}
+[0.6, "o", "\r\n\u001b[1;36m==> Paso 1 — imagen 'mala' (pesada, root, compiladores incluidos)\u001b[0m\r\n"]
+[1.2, "o", "\r\n\u001b[1;36m==> Paso 2 — Dockerfile.good: multi-stage + usuario non-root\u001b[0m\r\n"]
+[1.8, "o", "\r\n\u001b[1;36m==> Paso 3 — construir la imagen optimizada\u001b[0m\r\n"]
+[2.4, "o", "\r\n\u001b[1;36m==> Paso 4 — comparar tamaños\u001b[0m\r\n"]
+[3.0, "o", "taskflow-api:good\t236MB\r\ntaskflow-api:bad\t1.7GB\r\n"]
+[3.6, "o", "  bad:  1619 MB\r\n  good: 225 MB\r\n\r\n\u001b[1;36m==> Paso 5 — seguridad: corre como uid=1001\u001b[0m\r\n"]
+[4.2, "o", "  uid=1001(appuser) gid=1001(appuser) groups=1001(appuser)\r\n\r\n\u001b[1;36m==> Paso 6 — la API optimizada responde\u001b[0m\r\n"]
+[4.8, "o", "  respuesta: {\"service\":\"taskflow-api\",\"optimized\":true}\r\n"]
+[5.4, "o", "\r\n\u001b[1;36m==> Verificaciones\u001b[0m\r\n    \u001b[32mOK:\u001b[0m la imagen good es más chica que bad\r\n    \u001b[32mOK:\u001b[0m corre como uid=1001 (appuser)\r\n"]
+[6.0, "o", "    \u001b[32mOK:\u001b[0m la API responde optimized=true\r\n"]
+[6.6, "o", "    \u001b[32mOK:\u001b[0m la imagen runtime no tiene gcc\r\n"]
+[7.2, "o", "    \u001b[32mOK:\u001b[0m existe Dockerfile.good multi-stage\r\n\r\n\u001b[1;32mRESULTADO: TODAS LAS VERIFICACIONES PASARON\u001b[0m\r\n"]

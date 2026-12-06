@@ -218,6 +218,24 @@ La respuesta deja una baseline vacía de los dos objetos del lab, prueba ambos d
 
 ---
 
+## Ascii-cinema
+
+La corrida completa de este ejercicio quedó grabada:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 03/soluciones/04_lab_dryrun_y_manifiestos.cast
+```
+
+Muestra el escenario recién generado y la solución ejecutándose paso a paso, con
+las verificaciones reales al final. La grabación se acelera o se frena con
+`--speed 2` o `--speed 0.5`.
+
+Regenerarla (rehace el escenario desde cero antes de grabar):
+
+```bash
+bash scripts/record-lab.sh 03 04_lab_dryrun_y_manifiestos
+```
+
 ## 9. Limpieza
 
 Desde la raíz del repositorio:

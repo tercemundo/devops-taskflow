@@ -103,9 +103,9 @@ está, no la reinstala.
 
 | # | Módulo | Labs | Tema |
 |---|---|---|---|
-| 01 | `01_git` | 6 | Git: conflictos, reflog, stash, bisect, force-with-lease |
-| 02 | `02_docker` | 9 | Imágenes, volúmenes, redes, registry, healthchecks |
-| 03 | `03_kubernetes` | 9 | Pods, probes, QoS, taints, affinity, Services, StatefulSet |
+| 01 | `01/` | 6 | Git: conflictos, reflog, stash, bisect, force-with-lease |
+| 02 | `02/` | 9 | Imágenes, volúmenes, redes, registry, healthchecks |
+| 03 | `03/` | 9 | Pods, probes, QoS, taints, affinity, Services, StatefulSet |
 | 05 | `05_ansible` | 1 | Proyecto Ansible para Debian |
 | 06 | `06_cicd` | 7 | Gitea Actions: CI, registry, runners, supply chain |
 | 07 | `07_infraascode` | 6 | Terraform + Ansible, estado, módulos, ansible-vault |
@@ -119,27 +119,37 @@ El índice detallado, con el objetivo de cada lab, está en
 
 ### Estructura
 
+Los módulos **01, 02 y 03** agrupan todo lo de un módulo en una sola carpeta:
+
 ```
-scripts/<modulo>/NN_lab_*.sh     generador: crea el escenario del ejercicio
-soluciones/<modulo>/NN_lab_*.md  guía paso a paso
-soluciones/<modulo>/NN_lab_*.answers.sh   solución ejecutable y verificable
-cleanup/<modulo>/NN_lab_*.cleanup.sh      borra lo que creó el lab
+01/scripts/NN_lab_*.sh                    generador: crea el escenario del ejercicio
+01/soluciones/NN_lab_*.md                 guía paso a paso
+01/soluciones/NN_lab_*.answers.sh         solución ejecutable y verificable
+01/soluciones/NN_lab_*.cast               ascii-cinema: la corrida completa grabada
+01/cleanup/NN_lab_*.cleanup.sh            borra lo que creó el lab
 ```
+
+Los módulos **05 a 11** conservan el esquema anterior, con los tres árboles en
+la raíz del repo (`scripts/<modulo>/`, `soluciones/<modulo>/`, `cleanup/<modulo>/`).
 
 Cada lab se hace así:
 
 ```bash
 # 1. generar el escenario
-bash scripts/03_kubernetes/01_lab_pods_deployments_estrategias.sh
+bash 03/scripts/01_lab_pods_deployments_estrategias.sh
 
 # 2. hacer el ejercicio siguiendo la guía
-less soluciones/03_kubernetes/01_lab_pods_deployments_estrategias.md
+less 03/soluciones/01_lab_pods_deployments_estrategias.md
 
 # 3. comparar con la solución (verifica de verdad, no sólo imprime)
-bash soluciones/03_kubernetes/01_lab_pods_deployments_estrategias.answers.sh
+bash 03/soluciones/01_lab_pods_deployments_estrategias.answers.sh
 
-# 4. limpiar
-bash cleanup/03_kubernetes/01_lab_pods_deployments_estrategias.cleanup.sh
+# 4. ver la corrida grabada, si preferís mirarla antes de hacerla
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play \
+  03/soluciones/01_lab_pods_deployments_estrategias.cast
+
+# 5. limpiar
+bash 03/cleanup/01_lab_pods_deployments_estrategias.cleanup.sh
 ```
 
 ---

@@ -100,6 +100,24 @@ Comprueba: el registry responde, el catálogo contiene `tf-lab-api` con tag `v1`
 la imagen se recuperó con `pull`, el contenedor responde en `:18080`, hay `RepoDigest`
 y los datos quedaron persistidos en el volumen del registry.
 
+## Ascii-cinema
+
+La corrida completa de este ejercicio quedó grabada:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 02/soluciones/05_lab_registry_privado_push_pull.cast
+```
+
+Muestra el escenario recién generado y la solución ejecutándose paso a paso, con
+las verificaciones reales al final. La grabación se acelera o se frena con
+`--speed 2` o `--speed 0.5`.
+
+Regenerarla (rehace el escenario desde cero antes de grabar):
+
+```bash
+bash scripts/record-lab.sh 02 05_lab_registry_privado_push_pull
+```
+
 ## 7. Limpieza
 
 ```bash

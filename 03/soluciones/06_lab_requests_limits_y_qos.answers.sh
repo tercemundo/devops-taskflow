@@ -39,12 +39,15 @@ wait_for_oom() { # $1 = timeout en segundos
       -o jsonpath='{.status.containerStatuses[0].state.terminated.reason}{"|"}{.status.containerStatuses[0].state.terminated.exitCode}{"|"}{.status.containerStatuses[0].restartCount}{"|"}{.status.phase}' \
       2>/dev/null || true)"
     IFS='|' read -r reason exit_code restarts phase <<<"$status"
-    if [[ "$reason" == "OOMKilled" && "$exit_code" == "137" ]]; then
+    # El contenedor queda OOMKilled antes de que el kubelet propague el phase
+    # Failed al Pod. Si se retorna sólo con el reason, la verificación del phase
+    # lee un valor viejo (Running) y falla de forma intermitente.
+    if [[ "$reason" == "OOMKilled" && "$exit_code" == "137" && "$phase" == "Failed" ]]; then
       return 0
     fi
     sleep 2
   done
-  printf '  Timeout esperando OOMKilled/137 (estado=%s)\n' "${status:-sin datos}" >&2
+  printf '  Timeout esperando OOMKilled/137 con phase Failed (estado=%s)\n' "${status:-sin datos}" >&2
   return 1
 }
 

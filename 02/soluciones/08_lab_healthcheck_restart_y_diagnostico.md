@@ -82,6 +82,24 @@ Comprueba: pasa a `healthy`, marca `unhealthy` al caer la dependencia, el HTTP v
 a 200, el crash-loop reintentó y se detuvo tras el límite, y la política quedó en
 `unless-stopped`.
 
+## Ascii-cinema
+
+La corrida completa de este ejercicio quedó grabada:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 02/soluciones/08_lab_healthcheck_restart_y_diagnostico.cast
+```
+
+Muestra el escenario recién generado y la solución ejecutándose paso a paso, con
+las verificaciones reales al final. La grabación se acelera o se frena con
+`--speed 2` o `--speed 0.5`.
+
+Regenerarla (rehace el escenario desde cero antes de grabar):
+
+```bash
+bash scripts/record-lab.sh 02 08_lab_healthcheck_restart_y_diagnostico
+```
+
 ## 7. Limpieza
 
 ```bash

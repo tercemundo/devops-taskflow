@@ -74,6 +74,24 @@ printf 'app/__pycache__/\n*.md\n.git\n' > .dockerignore
 bash 02/soluciones/07_lab_build_args_labels_y_cache.answers.sh
 ```
 
+## Ascii-cinema
+
+La corrida completa de este ejercicio quedó grabada:
+
+```bash
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 02/soluciones/07_lab_build_args_labels_y_cache.cast
+```
+
+Muestra el escenario recién generado y la solución ejecutándose paso a paso, con
+las verificaciones reales al final. La grabación se acelera o se frena con
+`--speed 2` o `--speed 0.5`.
+
+Regenerarla (rehace el escenario desde cero antes de grabar):
+
+```bash
+bash scripts/record-lab.sh 02 07_lab_build_args_labels_y_cache
+```
+
 ## 6. Limpieza
 
 ```bash
