@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================================
 # RESPUESTA EJECUTABLE — Observabilidad 07: OpenTelemetry, trazas y Tempo
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
-# Uso: bash soluciones/04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.answers.sh
+# Uso: bash soluciones/11_observabilidad/07_lab_opentelemetry_trazas_y_tempo.answers.sh
 # Requisitos: kubectl, clúster accesible, Tempo 3200/4318 y Grafana :80 en monitoring.
 # Crea: taskflow-obs-tracing, un ConfigMap propio de datasource y un cliente temporal.
 # No modifica Deployments/Services de Tempo o Grafana ni imprime credenciales.
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP="$HERE/../../scripts/04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.sh"
+SETUP="$HERE/../../scripts/11_observabilidad/07_lab_opentelemetry_trazas_y_tempo.sh"
 WORK_DIR="/tmp/lab-observabilidad-tracing"
 NS="taskflow-obs-tracing"
 APP="taskflow-obs07"

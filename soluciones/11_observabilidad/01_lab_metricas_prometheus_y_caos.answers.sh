@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # ============================================================================
 # RESPUESTA EJECUTABLE — Lab 01: métricas, Loki y caos controlado
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
-# Uso: bash soluciones/04_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh
+# Uso: bash soluciones/11_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh
 # Requisitos: kubectl, python3 y el stack compartido en monitoring.
 # Crea sólo recursos del lab; nunca modifica la configuración del stack.
 # ============================================================================
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP="$HERE/../../scripts/04_observabilidad/01_lab_metricas_prometheus_y_caos.sh"
+SETUP="$HERE/../../scripts/11_observabilidad/01_lab_metricas_prometheus_y_caos.sh"
 WORK_DIR="/tmp/lab-observabilidad"
 NS="taskflow-obs"
 MONITORING_NS="monitoring"

@@ -2,14 +2,14 @@
 # ============================================================================
 # RESPUESTA EJECUTABLE — Observabilidad 05: Loki, LogQL y métricas de logs
 #
-# Uso: bash soluciones/04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.answers.sh
+# Uso: bash soluciones/11_observabilidad/05_lab_loki_logql_y_metricas_de_logs.answers.sh
 # Requisitos: kubectl, python3, clúster con colector hacia Loki y svc monitoring/loki.
 # Crea: taskflow-obs-logs, su app y un Pod helper propio; no modifica monitoring.
 # ============================================================================
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP="$HERE/../../scripts/04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.sh"
+SETUP="$HERE/../../scripts/11_observabilidad/05_lab_loki_logql_y_metricas_de_logs.sh"
 WORK_DIR="/tmp/lab-observabilidad-loki"
 NS="taskflow-obs-logs"
 MONITORING_NS="monitoring"

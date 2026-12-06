@@ -1,0 +1,245 @@
+#!/usr/bin/env bash
+# ============================================================================
+# CLEAN-IMG — Cierra un módulo del curso y libera sólo las imágenes que ese
+#             módulo introdujo y que ya nadie va a volver a necesitar.
+# ============================================================================
+#
+# Uso:
+#   bash scripts/clean-img.sh 02_docker              # muestra el plan (no borra)
+#   bash scripts/clean-img.sh 02_docker --yes        # ejecuta
+#   bash scripts/clean-img.sh 02_docker --yes --keep nginx:1.27-alpine
+#
+# Qué hace, en orden:
+#   1. Corre los cleanup/*.cleanup.sh del módulo (contenedores, redes, volúmenes,
+#      directorios /tmp/lab-*). Es lo mismo que correrlos a mano uno por uno.
+#   2. Borra las imágenes que introdujo ESTE módulo y que ningún módulo posterior
+#      vuelve a usar. Las que reaparecen más adelante se conservan para no
+#      obligar a descargarlas de nuevo.
+#   3. Limpia la caché de build del módulo.
+#
+# CRITERIO (el punto importante)
+#   No se borra "todo lo que no esté protegido": eso haría que cerrar el módulo 01
+#   borre imágenes que en realidad descargó el 02. Se borra sólo lo que aparece
+#   en la lista de ESTE módulo y no figura en ningún módulo POSTERIOR.
+#
+# INFRAESTRUCTURA QUE NUNCA SE BORRA
+#   - rancher/k3s*        nodos del clúster k3d
+#   - ghcr.io/k3d-io/*    k3d-tools y k3d-proxy (el helper no figura "en uso")
+#   - cualquier imagen usada por un contenedor vivo
+#   Además, --keep agrega imágenes puntuales.
+#
+# NO TOCA: el clúster k3d, sus volúmenes, ni los .sh/.md del curso.
+# ============================================================================
+set -euo pipefail
+
+MODULO="${1:-}"
+shift || true
+CONFIRMAR=0
+EXTRA_KEEP=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --yes|-y) CONFIRMAR=1; shift ;;
+    --keep)   EXTRA_KEEP+=("${2:?--keep necesita un valor}"); shift 2 ;;
+    *) echo "Opción desconocida: $1" >&2; exit 1 ;;
+  esac
+done
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+
+if [[ -z "$MODULO" ]]; then
+  echo "Uso: bash scripts/clean-img.sh <modulo> [--yes] [--keep imagen]" >&2
+  mods=()
+  for d in "$HERE"/[0-9]*/; do mods+=("$(basename "$d")"); done
+  echo "Módulos: ${mods[*]}" >&2
+  exit 1
+fi
+
+case "$MODULO" in
+  [0-9][0-9]_*) ;;
+  *) echo "ERROR: nombre de módulo inesperado: $MODULO" >&2; exit 1 ;;
+esac
+
+step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+info() { printf '    %s\n' "$*"; }
+warn() { printf '    \033[33mAVISO:\033[0m %s\n' "$*"; }
+
+command -v docker >/dev/null 2>&1 || { echo "ERROR: docker no está disponible" >&2; exit 1; }
+docker info >/dev/null 2>&1 || { echo "ERROR: el daemon de Docker no responde" >&2; exit 1; }
+
+# Imágenes que introduce cada módulo (lo que los labs bajan o construyen).
+# Se listan como prefijos/glob; '*' se expande con [[ == ]].
+declare -A IMGS_MODULO=(
+  [01_git]=""
+  [02_docker]="alpine:3.20 mariadb:11.4 python:3.12 python:3.12-slim
+              taskflow-api:* tf-lab-*"
+  [03_kubernetes]="busybox:1.36 mariadb:11.4 nginx:1.25-alpine nginx:1.27-alpine python:3.12-slim"
+  [05_ansible]=""
+  [06_cicd]="gitea/gitea:28.4.0 gitea/runner:5-dind python:3.12-alpine registry:2"
+  [06_github_actions]=""
+  [07_infraascode]=""
+  [08_helm_gitops]="busybox:1.36 nginx:1.25-alpine"
+  [09_hashicorp_vault]="hashicorp/vault:*"
+  [10_app_integrador]="mariadb:11.4 taskflow-api:* taskflow-cicd-registry:*"
+  [11_observabilidad]="busybox:1.36 curlimages/curl:8.10.1 python:3.12-alpine python:3.12-slim"
+)
+
+# Orden de los módulos, para saber qué viene "después".
+# Observabilidad va al final: es el módulo más pesado (necesita 8 GB de RAM).
+ORDEN=(01_git 02_docker 03_kubernetes 05_ansible 06_cicd 06_github_actions
+       07_infraascode 08_helm_gitops 09_hashicorp_vault 10_app_integrador
+       11_observabilidad)
+
+if [[ -z "${IMGS_MODULO[$MODULO]+x}" ]]; then
+  echo "ERROR: módulo desconocido: $MODULO" >&2
+  echo "Conocidos: ${!IMGS_MODULO[*]}" >&2
+  exit 1
+fi
+
+# Índice de este módulo en el orden.
+IDX=-1
+for i in "${!ORDEN[@]}"; do
+  [[ "${ORDEN[$i]}" == "$MODULO" ]] && IDX=$i
+done
+(( IDX >= 0 )) || { echo "ERROR: $MODULO no está en ORDEN" >&2; exit 1; }
+
+# Imágenes de los módulos ANTERIORES (deberían haberse borrado al cerrar ese módulo).
+ANTERIORES=""
+for ((i = 0; i < IDX; i++)); do
+  ANTERIORES+="${IMGS_MODULO[${ORDEN[$i]}]} "
+done
+
+# Imágenes de los módulos POSTERIORES: si una está en la lista, no se borra.
+POSTERIORES=""
+for ((i = IDX + 1; i < ${#ORDEN[@]}; i++)); do
+  POSTERIORES+="${IMGS_MODULO[${ORDEN[$i]}]} "
+done
+
+matches() {  # matches <ref> <lista-de-patrones>
+  local ref="$1" pat
+  for pat in $2; do
+    # shellcheck disable=SC2053  # glob intencional
+    [[ "$ref" == $pat ]] && return 0
+  done
+  return 1
+}
+
+PROTEGIDAS="rancher/k3s* ghcr.io/k3d-io/*"
+for k in "${EXTRA_KEEP[@]+"${EXTRA_KEEP[@]}"}"; do PROTEGIDAS+=" $k"; done
+
+# ----------------------------------------------------------------------------
+# 1) Cleanups del módulo
+# ----------------------------------------------------------------------------
+CLEANUP_DIR="$ROOT/cleanup/$MODULO"
+step "Cleanups de $MODULO"
+if [[ ! -d "$CLEANUP_DIR" ]]; then
+  warn "no hay carpeta cleanup/$MODULO (el módulo no deja recursos propios)"
+elif ! compgen -G "$CLEANUP_DIR/*.cleanup.sh" >/dev/null; then
+  warn "cleanup/$MODULO existe pero no tiene .cleanup.sh"
+else
+  for c in "$CLEANUP_DIR"/*.cleanup.sh; do
+    info "$(basename "$c" .cleanup.sh)"
+    bash "$c" 2>&1 | grep -E "Eliminando|OK: limpieza|ERROR" | sed 's/^/      /' || true
+  done
+fi
+
+# ----------------------------------------------------------------------------
+# 2) Imágenes: decidir
+# ----------------------------------------------------------------------------
+EN_USO="$(docker ps -a --format '{{.Image}}' | sort -u)"
+PROPIAS="${IMGS_MODULO[$MODULO]}"
+
+step "Imágenes"
+
+CONSERVAR=()
+BORRAR=()
+OTRAS=()
+
+while IFS= read -r ref; do
+  [[ -n "$ref" ]] || continue
+  case "$ref" in '<none>:'*) continue ;; esac
+
+  if matches "$ref" "$PROTEGIDAS"; then
+    CONSERVAR+=("$ref|infraestructura")
+  elif grep -qxF "$ref" <<<"$EN_USO"; then
+    CONSERVAR+=("$ref|en uso")
+  elif matches "$ref" "$PROPIAS"; then
+    if matches "$ref" "$POSTERIORES"; then
+      CONSERVAR+=("$ref|la necesita un módulo posterior")
+    else
+      BORRAR+=("$ref")
+    fi
+  elif matches "$ref" "$POSTERIORES"; then
+    CONSERVAR+=("$ref|la necesita un módulo posterior")
+  elif matches "$ref" "$ANTERIORES"; then
+    OTRAS+=("$ref|sobró de un módulo anterior")
+  else
+    OTRAS+=("$ref|de otro origen")
+  fi
+done < <(docker images --format '{{.Repository}}:{{.Tag}}' | sort -u)
+
+printf '\n  \033[32mSE CONSERVA\033[0m\n'
+if (( ${#CONSERVAR[@]} )); then
+  for e in "${CONSERVAR[@]}"; do
+    printf '    %-50s (%s)\n' "${e%%|*}" "${e##*|}"
+  done
+else
+  echo "    (nada)"
+fi
+
+printf '\n  \033[31mSE BORRA\033[0m  (introducidas por %s, sin uso posterior)\n' "$MODULO"
+if (( ${#BORRAR[@]} )); then
+  for r in "${BORRAR[@]}"; do printf '    %s\n' "$r"; done
+else
+  echo "    (nada)"
+fi
+
+if (( ${#OTRAS[@]} )); then
+  printf '\n  \033[33mNO SE TOCA\033[0m  (no corresponde a este módulo)\n'
+  for r in "${OTRAS[@]}"; do
+    printf '    %-50s (%s)\n' "${r%%|*}" "${r##*|}"
+  done
+fi
+
+CACHE="$(docker system df --format '{{.Type}} {{.Size}}' 2>/dev/null | awk '/Build Cache/{print $3}')"
+printf '\n  caché de build a limpiar: %s\n' "${CACHE:-0B}"
+
+# ----------------------------------------------------------------------------
+# 3) Confirmación y ejecución
+# ----------------------------------------------------------------------------
+if (( ! CONFIRMAR )); then
+  step "Simulación (no se borró nada)"
+  info "para ejecutar:  bash scripts/clean-img.sh $MODULO --yes"
+  exit 0
+fi
+
+step "Ejecutando"
+BORRADAS=0
+FALLIDAS=0
+for r in "${BORRAR[@]+"${BORRAR[@]}"}"; do
+  if docker rmi "$r" >/dev/null 2>&1; then
+    info "borrada: $r"
+    BORRADAS=$((BORRADAS + 1))
+  else
+    warn "no se pudo borrar: $r (¿la usa un contenedor?)"
+    FALLIDAS=$((FALLIDAS + 1))
+  fi
+done
+
+if (( BORRADAS > 0 )); then
+  info "limpiando caché de build..."
+  docker builder prune -f >/dev/null 2>&1 || warn "no se pudo limpiar la caché de build"
+  docker image prune -f >/dev/null 2>&1 || true
+fi
+
+step "Resultado"
+info "imágenes borradas: $BORRADAS"
+(( FALLIDAS > 0 )) && warn "no se pudieron borrar: $FALLIDAS"
+printf '\n  disco:\n'
+df -h / | awk 'NR==2{printf "    %s usados de %s (%s)\n", $3, $2, $5}'
+printf '  imágenes restantes:\n'
+docker images --format '    {{.Repository}}:{{.Tag}}  {{.Size}}'
+
+echo
+echo "Módulo $MODULO cerrado."

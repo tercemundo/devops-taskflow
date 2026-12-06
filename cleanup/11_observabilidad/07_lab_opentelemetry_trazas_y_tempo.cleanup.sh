@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # CLEANUP — Observabilidad 07: OpenTelemetry, trazas y Tempo
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
 # Borra SOLO taskflow-obs-tracing, su cliente temporal, el ConfigMap propio
 # grafana-datasource-taskflow-obs07-tempo y /tmp/lab-observabilidad-tracing.

@@ -24,7 +24,7 @@ Cada script de la carpeta `scripts/` crea automáticamente un entorno aislado en
 * `08_lab_services_y_networkpolicy.sh`: Service ClusterIP y políticas de red `default-deny` con una excepción por labels para un cliente permitido.
 * `09_lab_mariadb_statefulset_y_pvc.sh`: MariaDB con `StatefulSet`, Service headless y `PersistentVolumeClaim`; persistencia de datos al recrear el Pod.
 
-### 4. Observabilidad (`scripts/04_observabilidad/`)
+### 11. Observabilidad (`scripts/11_observabilidad/`)
 * `01_lab_metricas_prometheus_y_caos.sh`: Instrumentación Python con Counter/Histogram y logs JSON, scraping real, tráfico controlado, PromQL/LogQL y alerta en Alertmanager.
 * `02_lab_servicemonitor_y_descubrimiento.sh`: Descubrimiento de objetivos con `ServiceMonitor`, endpoints, targets activos y métrica `up`.
 * `03_lab_promql_recording_rules_y_slo.sh`: Recording rules, tasas de requests/errores, SLO y consumo de error budget con PromQL.

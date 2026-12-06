@@ -2,7 +2,7 @@
 # ============================================================================
 # RESPUESTA EJECUTABLE — Observabilidad 06: Grafana dashboards como código
 #
-# Uso: bash soluciones/04_observabilidad/06_lab_grafana_dashboards_como_codigo.answers.sh
+# Uso: bash soluciones/11_observabilidad/06_lab_grafana_dashboards_como_codigo.answers.sh
 # Requisitos: kubectl, python3, base64, Prometheus Operator y stack compartido.
 # Crea: recursos propios en taskflow-obs-dashboards. Sólo lee el Secret Grafana.
 # Nunca imprime admin-user/admin-password ni habilita traza de comandos.
@@ -11,7 +11,7 @@ set -euo pipefail
 set +x
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP="$HERE/../../scripts/04_observabilidad/06_lab_grafana_dashboards_como_codigo.sh"
+SETUP="$HERE/../../scripts/11_observabilidad/06_lab_grafana_dashboards_como_codigo.sh"
 WORK_DIR="/tmp/lab-observabilidad-grafana"
 NS="taskflow-obs-dashboards"
 MONITORING_NS="monitoring"

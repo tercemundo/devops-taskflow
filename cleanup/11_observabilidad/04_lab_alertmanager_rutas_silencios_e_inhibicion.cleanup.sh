@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # CLEANUP — Observabilidad 04: Alertmanager
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
 # Borra SOLO los silenceID guardados por este lab, sus PrometheusRule y
 # AlertmanagerConfig, el helper propio, taskflow-obs-alerts y su WORK_DIR.

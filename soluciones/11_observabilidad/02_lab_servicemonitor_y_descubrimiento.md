@@ -1,8 +1,8 @@
 # Solución — `02_lab_servicemonitor_y_descubrimiento.sh`
 
-**Generador:** `scripts/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.sh`
+**Generador:** `scripts/11_observabilidad/02_lab_servicemonitor_y_descubrimiento.sh`
 
-**Respuesta ejecutable:** `soluciones/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.answers.sh`
+**Respuesta ejecutable:** `soluciones/11_observabilidad/02_lab_servicemonitor_y_descubrimiento.answers.sh`
 
 **Escenario local:** `/tmp/lab-observabilidad-scrape`
 
@@ -33,7 +33,7 @@ Deployment, la configuración ni los Secrets de Prometheus.
 ## 2. Generación local
 
 ```bash
-bash scripts/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.sh
+bash scripts/11_observabilidad/02_lab_servicemonitor_y_descubrimiento.sh
 cd /tmp/lab-observabilidad-scrape
 ls
 # app.py  app.yaml  load-generator.yaml  servicemonitor-scrape.yaml
@@ -249,7 +249,7 @@ monotónico mientras viva el proceso. Un recreo del Pod puede reiniciarlo y
 Desde la raíz del repositorio:
 
 ```bash
-bash soluciones/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.answers.sh
+bash soluciones/11_observabilidad/02_lab_servicemonitor_y_descubrimiento.answers.sh
 ```
 
 La respuesta genera los manifiestos si faltan y verifica, con rollout,
@@ -282,7 +282,7 @@ No se usan esperas fijas como sustituto de las condiciones observables.
 ## 9. Limpieza
 
 ```bash
-bash cleanup/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.cleanup.sh
+bash cleanup/11_observabilidad/02_lab_servicemonitor_y_descubrimiento.cleanup.sh
 ```
 
 El cleanup es idempotente, espera los borrados y valida

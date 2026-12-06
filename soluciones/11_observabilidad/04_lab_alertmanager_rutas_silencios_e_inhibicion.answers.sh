@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================================
 # RESPUESTA EJECUTABLE — Observabilidad 04: Alertmanager
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
-# Uso: bash soluciones/04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.answers.sh
+# Uso: bash soluciones/11_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.answers.sh
 # Requisitos: kubectl, python3 y kube-prometheus-stack con los Services del enunciado.
 # No envía notificaciones: todos los receivers del manifiesto son no-op.
 # GET usa service proxy; POST/DELETE usa un helper curl propio y nombrado.
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP="$HERE/../../scripts/04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.sh"
+SETUP="$HERE/../../scripts/11_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.sh"
 WORK_DIR="/tmp/lab-observabilidad-alertmanager"
 NS="taskflow-obs-alerts"
 MON_NS="monitoring"

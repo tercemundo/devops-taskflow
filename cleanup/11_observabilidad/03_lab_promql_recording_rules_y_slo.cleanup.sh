@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # CLEANUP — Observabilidad 03: PromQL, recording rules y SLO
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
 # Borra SOLO taskflow-obs-slo, el ServiceMonitor/PrometheusRule propios y
 # /tmp/lab-observabilidad-slo. No toca el stack ni otros recursos de monitoring.

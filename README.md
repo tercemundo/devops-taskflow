@@ -106,13 +106,13 @@ está, no la reinstala.
 | 01 | `01_git` | 6 | Git: conflictos, reflog, stash, bisect, force-with-lease |
 | 02 | `02_docker` | 9 | Imágenes, volúmenes, redes, registry, healthchecks |
 | 03 | `03_kubernetes` | 9 | Pods, probes, QoS, taints, affinity, Services, StatefulSet |
-| 04 | `04_observabilidad` | 7 | Prometheus, PromQL, Alertmanager, Loki, Tempo |
 | 05 | `05_ansible` | 1 | Proyecto Ansible para Debian |
 | 06 | `06_cicd` | 7 | Gitea Actions: CI, registry, runners, supply chain |
 | 07 | `07_infraascode` | 6 | Terraform + Ansible, estado, módulos, ansible-vault |
 | 08 | `08_helm_gitops` | 5 | Charts, hooks, values schema, ArgoCD, ApplicationSet |
 | 09 | `09_hashicorp_vault` | 3 | Vault: servidor, barrier/rekey, External Secrets |
 | 10 | `10_app_integrador` | 6 | Proyecto integrador de punta a punta |
+| 11 | `11_observabilidad` | 7 | Prometheus, PromQL, Alertmanager, Loki, Tempo (al final: necesita 8 GB) |
 
 El índice detallado, con el objetivo de cada lab, está en
 [`README_EJERCICIOS.md`](README_EJERCICIOS.md).

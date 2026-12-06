@@ -1,6 +1,6 @@
 # Solución — `04_lab_alertmanager_rutas_silencios_e_inhibicion.sh`
 
-**Script generador:** `scripts/04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.sh`  
+**Script generador:** `scripts/11_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.sh`  
 **Escenario creado en:** `/tmp/lab-observabilidad-alertmanager`  
 **Namespace de aplicación:** `taskflow-obs-alerts`  
 **Tema:** rutas y grouping en Alertmanager, silencios acotados e inhibición `critical → warning`.
@@ -33,7 +33,7 @@ kubectl get crd prometheusrules.monitoring.coreos.com \
 ## 1. Generar y aplicar el escenario
 
 ```bash
-bash scripts/04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.sh
+bash scripts/11_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.sh
 cd /tmp/lab-observabilidad-alertmanager
 ls
 # alertmanager-config.yaml  curl-helper.yaml  namespace.yaml  prometheus-rule.yaml
@@ -247,7 +247,7 @@ ambas listas para evitar esa afirmación ambigua. Un silencio tampoco cambia el 
 ## 6. Respuesta automática
 
 ```bash
-bash soluciones/04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.answers.sh
+bash soluciones/11_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.answers.sh
 ```
 
 La respuesta:
@@ -286,7 +286,7 @@ port-forward ni un proceso local en background.
 ## 8. Limpieza
 
 ```bash
-bash cleanup/04_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.cleanup.sh
+bash cleanup/11_observabilidad/04_lab_alertmanager_rutas_silencios_e_inhibicion.cleanup.sh
 ```
 
 El cleanup tiene guardas exactas de ruta, namespace, nombres e IDs. Primero elimina y

@@ -1,6 +1,6 @@
 # Solución — `03_lab_promql_recording_rules_y_slo.sh`
 
-**Script generador:** `scripts/04_observabilidad/03_lab_promql_recording_rules_y_slo.sh`  
+**Script generador:** `scripts/11_observabilidad/03_lab_promql_recording_rules_y_slo.sh`  
 **Escenario creado en:** `/tmp/lab-observabilidad-slo`  
 **Namespace de la aplicación:** `taskflow-obs-slo`  
 **Tema:** scraping con `ServiceMonitor`, PromQL, recording rules y consumo de error budget.
@@ -29,7 +29,7 @@ no se abre ningún `port-forward` persistente ni se muestran credenciales.
 ## 1. Generar el escenario
 
 ```bash
-bash scripts/04_observabilidad/03_lab_promql_recording_rules_y_slo.sh
+bash scripts/11_observabilidad/03_lab_promql_recording_rules_y_slo.sh
 cd /tmp/lab-observabilidad-slo
 ls
 # prometheus-rule.yaml  servicemonitor.yaml  slo-app.yaml  slo-load-generator.yaml
@@ -232,7 +232,7 @@ scraping, tráfico y series recording, como hace el `answers.sh`.
 Desde la raíz del repositorio:
 
 ```bash
-bash soluciones/04_observabilidad/03_lab_promql_recording_rules_y_slo.answers.sh
+bash soluciones/11_observabilidad/03_lab_promql_recording_rules_y_slo.answers.sh
 ```
 
 Si falta algún manifiesto, la respuesta ejecuta el setup. Luego:
@@ -265,7 +265,7 @@ No se considera éxito un vector vacío, `NaN` o una regla con `lastError`.
 ## 8. Limpieza
 
 ```bash
-bash cleanup/04_observabilidad/03_lab_promql_recording_rules_y_slo.cleanup.sh
+bash cleanup/11_observabilidad/03_lab_promql_recording_rules_y_slo.cleanup.sh
 ```
 
 El cleanup tiene guardas de ruta/nombres, usa `--ignore-not-found`, espera los borrados

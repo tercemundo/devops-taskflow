@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
 # ============================================================================
-# CLEANUP — Lab 01: métricas Prometheus, logs y caos controlado
-# Módulo: 04_observabilidad
+# CLEANUP — Lab 02: ServiceMonitor y descubrimiento real
+# Módulo: 11_observabilidad
 #
-# Borra SOLO los objetos identificados con taskflow.io/lab=observabilidad-01,
-# el namespace taskflow-obs y /tmp/lab-observabilidad.
+# Borra SOLO los objetos identificados con taskflow.io/lab=observabilidad-02,
+# el namespace taskflow-obs-scrape y /tmp/lab-observabilidad-scrape.
 # NUNCA borra ni reconfigura Prometheus, Alertmanager, Grafana o Loki.
 # ============================================================================
 set -euo pipefail
 
-LAB="/tmp/lab-observabilidad"
-NS="taskflow-obs"
+LAB="/tmp/lab-observabilidad-scrape"
+NS="taskflow-obs-scrape"
 MONITORING_NS="monitoring"
-SM_NAME="taskflow-obs-servicemonitor"
-RULE_NAME="taskflow-alerts"
-HELPER="taskflow-loadgen"
-OWNER="observabilidad-01"
-EXPECTED_LAB="/tmp/lab-observabilidad"
-EXPECTED_NS="taskflow-obs"
+SM_NAME="taskflow-scrape-discovery"
+HELPER="taskflow-scrape-loadgen"
+OWNER="observabilidad-02"
+EXPECTED_LAB="/tmp/lab-observabilidad-scrape"
+EXPECTED_NS="taskflow-obs-scrape"
 
 [[ "$LAB" == "$EXPECTED_LAB" && "$NS" == "$EXPECTED_NS" ]] || {
   echo "ERROR: objeto o ruta inesperada; no se borra nada: $NS / $LAB" >&2
@@ -75,21 +74,19 @@ if (( CLUSTER_OK )); then
     echo "  1) namespace $NS -> no existe (ya limpio)"
   fi
   echo "  2) ServiceMonitor $MONITORING_NS/$SM_NAME"
-  echo "  3) PrometheusRule $MONITORING_NS/$RULE_NAME"
 else
   echo "  Recursos del clúster -> no verificables (kubectl/clúster no disponible)"
 fi
 if [[ -e "$LAB" || -L "$LAB" ]]; then
-  echo "  4) directorio $LAB ($(du -sh "$LAB" 2>/dev/null | cut -f1))"
+  echo "  3) directorio $LAB ($(du -sh "$LAB" 2>/dev/null | cut -f1))"
   find "$LAB" -maxdepth 2 | sed 's/^/       /'
 else
-  echo "  4) directorio $LAB -> no existe (ya limpio)"
+  echo "  3) directorio $LAB -> no existe (ya limpio)"
 fi
 echo
 
 if (( CLUSTER_OK )); then
   delete_owned "$MONITORING_NS" servicemonitor "$SM_NAME" || FAILED=1
-  delete_owned "$MONITORING_NS" prometheusrule "$RULE_NAME" || FAILED=1
   if (( NS_OWNED )); then
     delete_owned "$NS" pod "$HELPER" || FAILED=1
     echo "Eliminando namespace $NS (incluye Deployment, Service, ConfigMap y Pods)..."

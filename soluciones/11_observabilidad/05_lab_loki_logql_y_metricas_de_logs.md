@@ -1,6 +1,6 @@
 # Solución — `05_lab_loki_logql_y_metricas_de_logs.sh`
 
-**Script generador:** `scripts/04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.sh`  
+**Script generador:** `scripts/11_observabilidad/05_lab_loki_logql_y_metricas_de_logs.sh`  
 **Escenario creado en:** `/tmp/lab-observabilidad-loki`  
 **Namespace propio:** `taskflow-obs-logs`  
 **Tema:** logs JSON, ruido no JSON, `query_range`, parser LogQL, filtros y métricas de logs.
@@ -20,7 +20,7 @@ El generador no modifica `monitoring`: sólo escribe manifiestos y consultas en 
 ## 1. Generar y desplegar el escenario
 
 ```bash
-bash scripts/04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.sh
+bash scripts/11_observabilidad/05_lab_loki_logql_y_metricas_de_logs.sh
 cd /tmp/lab-observabilidad-loki
 ls
 # consultas.logql  log-generator.yaml
@@ -293,7 +293,7 @@ colector. Mucho menos deben promoverse `request_id`, `user_id`, URLs con IDs o l
 Desde la raíz del repositorio:
 
 ```bash
-bash soluciones/04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.answers.sh
+bash soluciones/11_observabilidad/05_lab_loki_logql_y_metricas_de_logs.answers.sh
 ```
 
 La respuesta:
@@ -322,7 +322,7 @@ La respuesta:
 ## 12. Limpieza
 
 ```bash
-bash cleanup/04_observabilidad/05_lab_loki_logql_y_metricas_de_logs.cleanup.sh
+bash cleanup/11_observabilidad/05_lab_loki_logql_y_metricas_de_logs.cleanup.sh
 ```
 
 El cleanup es idempotente y borra únicamente `taskflow-obs-logs` (incluidos app y helper)

@@ -1,8 +1,8 @@
 # Solución — `01_lab_metricas_prometheus_y_caos.sh`
 
-**Generador:** `scripts/04_observabilidad/01_lab_metricas_prometheus_y_caos.sh`
+**Generador:** `scripts/11_observabilidad/01_lab_metricas_prometheus_y_caos.sh`
 
-**Respuesta ejecutable:** `soluciones/04_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh`
+**Respuesta ejecutable:** `soluciones/11_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh`
 
 **Escenario local:** `/tmp/lab-observabilidad`
 
@@ -44,7 +44,7 @@ El lab no cambia selectores, Secrets, configmaps ni receivers del stack.
 ## 2. Generar los manifiestos
 
 ```bash
-bash scripts/04_observabilidad/01_lab_metricas_prometheus_y_caos.sh
+bash scripts/11_observabilidad/01_lab_metricas_prometheus_y_caos.sh
 cd /tmp/lab-observabilidad
 ls
 # app.py  load-generator.yaml  metrics-generator.yaml
@@ -273,7 +273,7 @@ Alertmanager, no envía notificaciones ni modifica receivers.
 Desde la raíz del repositorio:
 
 ```bash
-bash soluciones/04_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh
+bash soluciones/11_observabilidad/01_lab_metricas_prometheus_y_caos.answers.sh
 ```
 
 La respuesta genera los archivos si faltan, aplica únicamente los recursos del
@@ -293,7 +293,7 @@ cero. Los objetos del stack compartido sólo se leen mediante sus APIs.
 ## 10. Limpieza
 
 ```bash
-bash cleanup/04_observabilidad/01_lab_metricas_prometheus_y_caos.cleanup.sh
+bash cleanup/11_observabilidad/01_lab_metricas_prometheus_y_caos.cleanup.sh
 ```
 
 El cleanup es idempotente, espera cada borrado y verifica la guarda

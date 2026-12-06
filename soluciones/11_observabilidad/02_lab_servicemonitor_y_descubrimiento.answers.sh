@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # ============================================================================
 # RESPUESTA EJECUTABLE — Lab 02: ServiceMonitor y descubrimiento real
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
-# Uso: bash soluciones/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.answers.sh
+# Uso: bash soluciones/11_observabilidad/02_lab_servicemonitor_y_descubrimiento.answers.sh
 # Requisitos: kubectl, python3 y Prometheus del stack compartido en monitoring.
 # Crea sólo recursos del lab; nunca modifica la configuración del stack.
 # ============================================================================
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP="$HERE/../../scripts/04_observabilidad/02_lab_servicemonitor_y_descubrimiento.sh"
+SETUP="$HERE/../../scripts/11_observabilidad/02_lab_servicemonitor_y_descubrimiento.sh"
 WORK_DIR="/tmp/lab-observabilidad-scrape"
 NS="taskflow-obs-scrape"
 APP_SVC="taskflow-scrape-svc"

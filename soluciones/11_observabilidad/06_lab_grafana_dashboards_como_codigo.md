@@ -1,6 +1,6 @@
 # Solución — `06_lab_grafana_dashboards_como_codigo.sh`
 
-**Script generador:** `scripts/04_observabilidad/06_lab_grafana_dashboards_como_codigo.sh`  
+**Script generador:** `scripts/11_observabilidad/06_lab_grafana_dashboards_como_codigo.sh`  
 **Escenario creado en:** `/tmp/lab-observabilidad-grafana`  
 **Namespace propio:** `taskflow-obs-dashboards`  
 **Dashboard:** UID `taskflow-obs06`, título `TaskFlow Obs06 - RPS y errores HTTP`  
@@ -27,7 +27,7 @@ No se crea un datasource nuevo ni se modifica la configuración del stack.
 ## 1. Generar el escenario
 
 ```bash
-bash scripts/04_observabilidad/06_lab_grafana_dashboards_como_codigo.sh
+bash scripts/11_observabilidad/06_lab_grafana_dashboards_como_codigo.sh
 cd /tmp/lab-observabilidad-grafana
 ls
 # app.yaml  dashboard.json
@@ -233,7 +233,7 @@ La respuesta incluida no requiere ese segundo helper: reutiliza `taskflow-obs06-
 Desde la raíz del repositorio:
 
 ```bash
-bash soluciones/04_observabilidad/06_lab_grafana_dashboards_como_codigo.answers.sh
+bash soluciones/11_observabilidad/06_lab_grafana_dashboards_como_codigo.answers.sh
 ```
 
 El flujo es: app ready → helper ready → credenciales ocultas → `/api/health` → UID actual
@@ -307,7 +307,7 @@ JSON grande, muchos paneles o contenido embebido puede impedir crearlo o actuali
 ## 12. Limpieza
 
 ```bash
-bash cleanup/04_observabilidad/06_lab_grafana_dashboards_como_codigo.cleanup.sh
+bash cleanup/11_observabilidad/06_lab_grafana_dashboards_como_codigo.cleanup.sh
 ```
 
 El cleanup primero borra únicamente `taskflow-obs-dashboards/taskflow-obs06-dashboard`, para

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================================
 # RESPUESTA EJECUTABLE — Observabilidad 03: PromQL, recording rules y SLO
-# Módulo: 04_observabilidad
+# Módulo: 11_observabilidad
 #
-# Uso: bash soluciones/04_observabilidad/03_lab_promql_recording_rules_y_slo.answers.sh
+# Uso: bash soluciones/11_observabilidad/03_lab_promql_recording_rules_y_slo.answers.sh
 # Requisitos: kubectl, python3 y kube-prometheus-stack con los Services del enunciado.
 # Crea sólo taskflow-obs-slo y los objetos propios taskflow-slo-* en monitoring.
 # Las consultas usan el service proxy de la API de Kubernetes; no hay port-forward.
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP="$HERE/../../scripts/04_observabilidad/03_lab_promql_recording_rules_y_slo.sh"
+SETUP="$HERE/../../scripts/11_observabilidad/03_lab_promql_recording_rules_y_slo.sh"
 WORK_DIR="/tmp/lab-observabilidad-slo"
 NS="taskflow-obs-slo"
 MON_NS="monitoring"

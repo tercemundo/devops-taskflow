@@ -1,6 +1,6 @@
 # Solución — `07_lab_opentelemetry_trazas_y_tempo.sh`
 
-**Script generador:** `scripts/04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.sh`  
+**Script generador:** `scripts/11_observabilidad/07_lab_opentelemetry_trazas_y_tempo.sh`  
 **Escenario creado en:** `/tmp/lab-observabilidad-tracing`  
 **Namespace propio:** `taskflow-obs-tracing`  
 **Tema:** instrumentación con OpenTelemetry SDK, exportación OTLP HTTP/protobuf directa a Tempo y consulta desde Grafana.
@@ -37,7 +37,7 @@ kubectl get --raw='/api/v1/namespaces/monitoring/services/http:tempo:3200/proxy/
 ## 2. Generar el escenario
 
 ```bash
-bash scripts/04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.sh
+bash scripts/11_observabilidad/07_lab_opentelemetry_trazas_y_tempo.sh
 cd /tmp/lab-observabilidad-tracing
 ls
 # grafana-tempo-datasource.yaml  query_tempo.py  tempo-client.yaml  tracing-app.yaml
@@ -339,7 +339,7 @@ agregadas de largo plazo.
 ## 10. Respuesta ejecutable
 
 ```bash
-bash soluciones/04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.answers.sh
+bash soluciones/11_observabilidad/07_lab_opentelemetry_trazas_y_tempo.answers.sh
 ```
 
 La respuesta:
@@ -373,7 +373,7 @@ No ejecuta la limpieza del namespace ni del datasource al terminar.
 ## 11. Limpieza
 
 ```bash
-bash cleanup/04_observabilidad/07_lab_opentelemetry_trazas_y_tempo.cleanup.sh
+bash cleanup/11_observabilidad/07_lab_opentelemetry_trazas_y_tempo.cleanup.sh
 ```
 
 El cleanup tiene rutas y nombres fijos, comprueba labels de propiedad y es idempotente.
