@@ -8,13 +8,22 @@ El último módulo es un proyecto integrador completo: una aplicación real
 build y push a un registry local, despliegue en Kubernetes, exposición por
 Ingress con Traefik y entrega GitOps con Helm + ArgoCD.
 
+- **Instalación:** [`SETUP.md`](SETUP.md) — setup automático, requisitos de RAM
+  y disco medidos, y solución de problemas.
+- **Índice de los 59 labs:** [`README_EJERCICIOS.md`](README_EJERCICIOS.md)
+- **Soluciones:** [`soluciones/README.md`](soluciones/README.md)
+
 ---
 
 ## Requisitos de la máquina
 
+> Los números de RAM y disco están medidos, no estimados. El detalle completo,
+> con el consumo de cada stack y qué hacer si te quedás corto, está en
+> [`SETUP.md`](SETUP.md).
+
 | Recurso | Mínimo (módulos 01–03, 05–10) | Recomendado (curso completo, con observabilidad) |
 |---|---|---|
-| RAM | **4 GB** (con 2 GB de swap) | **8 GB** |
+| RAM | **4 GB** (con 4 GB de swap) | **8 GB** |
 | CPU | 2 vCPU | 4 vCPU |
 | Disco | 25 GB | 40 GB |
 | SO | Debian 12 (bookworm), amd64 | igual |
@@ -165,6 +174,9 @@ sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
 sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
+
+El desglose completo de memoria (clúster vacío, cada stack, la cuenta final)
+está en [`SETUP.md`](SETUP.md#corre-con-4-gb).
 
 ---
 
