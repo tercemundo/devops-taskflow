@@ -181,9 +181,9 @@ ok "outputs: creado con created=true, reusado con created=false"
 
 step "Paso 5 — reuso: monitoring sólo se lee"
 check "monitoring sigue Active" \
-  bash -c 'kubectl get namespace monitoring -o jsonpath="{.status.phase}" | grep -q Active' _
+  bash -c 'kubectl get namespace monitoring -o jsonpath="{.status.phase}" | grep Active >/dev/null' _
 check "monitoring NO está en el estado" \
-  bash -c '! terraform state list | grep -q monitoring' _
+  bash -c '! terraform state list | grep monitoring >/dev/null' _
 check "el módulo de reuso tiene create = false" \
   bash -c 'grep -A4 "module \"namespace_reusado\"" "$1" | grep -q "create = false"' _ main.tf
 
@@ -213,7 +213,7 @@ import_log="$WORK_DIR/state/import.log"
 "$TF_BIN" state rm "module.namespace_lab.kubernetes_namespace_v1.this[0]" >/dev/null \
   || die "state rm falló"
 check "el recurso salió del estado" \
-  bash -c '! terraform state list | grep -q "module.namespace_lab.kubernetes_namespace_v1.this\[0\]"' _
+  bash -c '! terraform state list | grep "module.namespace_lab.kubernetes_namespace_v1.this\[0\]" >/dev/null' _
 check "el namespace SIGUE en el cluster (state rm no borra)" \
   bash -c 'kubectl get namespace '"$NS_LAB"' >/dev/null 2>&1' _
 "$TF_BIN" import -no-color "module.namespace_lab.kubernetes_namespace_v1.this[0]" "$NS_LAB" \
@@ -221,7 +221,7 @@ check "el namespace SIGUE en el cluster (state rm no borra)" \
 grep -E 'Import successful|Import complete' "$import_log" | sed 's/^/    /' || true
 check "import exitoso" grep -Eqi 'Import (successful|complete)' "$import_log"
 check "el recurso volvió al estado" \
-  bash -c 'terraform state list | grep -q "module.namespace_lab.kubernetes_namespace_v1.this\[0\]"' _
+  bash -c 'terraform state list | grep "module.namespace_lab.kubernetes_namespace_v1.this\[0\]" >/dev/null' _
 plan_after="$WORK_DIR/state/plan-after-import.log"
 "$TF_BIN" plan -no-color -out=tfplan >"$plan_after" 2>&1 || die "plan tras import falló"
 check "tras importar, el plan no tiene cambios" grep -q 'No changes' "$plan_after"

@@ -233,10 +233,10 @@ print("    OK: reusados", sorted(reused), "| cluster creado por iac:", outputs["
 PY
 for ns in monitoring taskflow-lab; do
   check "$ns sigue Active y gestionado fuera de Terraform" \
-    bash -c 'kubectl get namespace "'"$ns"'" -o jsonpath="{.status.phase}" 2>/dev/null | grep -q Active' _
+    bash -c 'kubectl get namespace "'"$ns"'" -o jsonpath="{.status.phase}" 2>/dev/null | grep Active >/dev/null' _
 done
 check "monitoring NO está en el estado como recurso" \
-  bash -c '! terraform state list | grep -q "kubernetes_namespace_v1.monitoring"' _
+  bash -c '! terraform state list | grep "kubernetes_namespace_v1.monitoring" >/dev/null' _
 
 step "Paso 9 — aislamiento: sólo se agregó el namespace del lab"
 NS_DESPUES="$(ns_list)"

@@ -67,11 +67,11 @@ step "Verificaciones"
 fail=0
 check() { if eval "$2"; then ok "$1"; else printf '    \033[31mFALLA:\033[0m %s\n' "$1"; fail=1; fi; }
 
-check "LogConfig tiene max-size=2m"        'docker inspect --format "{{json .HostConfig.LogConfig}}" tf-lab-noisy | grep -q "2m"'
-check "LogConfig tiene max-file=3"         'docker inspect --format "{{json .HostConfig.LogConfig}}" tf-lab-noisy | grep -q "3"'
+check "LogConfig tiene max-size=2m"        'docker inspect --format "{{json .HostConfig.LogConfig}}" tf-lab-noisy | grep "2m" >/dev/null'
+check "LogConfig tiene max-file=3"         'docker inspect --format "{{json .HostConfig.LogConfig}}" tf-lab-noisy | grep "3" >/dev/null'
 check "hay logs visibles para el daemon"   '[[ "$(docker logs tf-lab-noisy | wc -l)" -gt 0 ]]'
-check "logs con timestamps"               'docker logs --tail 1 --timestamps tf-lab-noisy | grep -q "T"'
-check "docker system df responde"          'docker system df | grep -qi images'
+check "logs con timestamps"               'docker logs --tail 1 --timestamps tf-lab-noisy | grep "T" >/dev/null'
+check "docker system df responde"          'docker system df | grep -i images >/dev/null'
 check "el contenedor del lab corre"         '[[ "$(docker inspect --format "{{.State.Status}}" tf-lab-noisy)" == "running" ]]'
 check "no se borró nada de otros proyectos" '[[ "$(docker ps -q | wc -l)" -ge 1 ]]'
 

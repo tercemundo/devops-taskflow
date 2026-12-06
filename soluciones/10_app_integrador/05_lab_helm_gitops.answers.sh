@@ -105,7 +105,7 @@ step "Paso 3.5 — asegurar que las imágenes del tag $TAG existen en el registr
 REGISTRY_HOST="127.0.0.1:5000"
 declare -A SRC=( [taskflow-api]="$REPO/app/backend-api" [taskflow-audit]="$REPO/app/audit-worker" [taskflow-web]="$REPO/app/frontend" )
 for repo in taskflow-api taskflow-audit taskflow-web; do
-  if curl -s -m 5 "http://$REGISTRY_HOST/v2/$repo/tags/list" | grep -q "\"$TAG\""; then
+  if curl -s -m 5 "http://$REGISTRY_HOST/v2/$repo/tags/list" | grep "\"$TAG\"" >/dev/null; then
     ok "$repo:$TAG ya está en el registry"
   else
     echo "  $repo:$TAG falta: se construye y publica"

@@ -205,7 +205,7 @@ check "el release vive sólo en $NS" \
 check "monitoring sigue con sus 3 releases" \
   bash -c 'test "$(helm list -n monitoring -q 2>/dev/null | wc -l)" -ge 3'
 check "kube-system no quedó con releases de este lab" \
-  bash -c '! helm list -n kube-system -q 2>/dev/null | grep -qx "$1"' _ "$RELEASE"
+  bash -c '! helm list -n kube-system -q 2>/dev/null | grep -x "$1" >/dev/null' _ "$RELEASE"
 check "el chart no contiene secretos ni credenciales" \
   bash -c '! grep -rqiE "password|passwd|token|secret|api[_-]?key" "$1"' _ chart/
 check "el .gitignore excluye los paquetes del chart" grep -Fq '*.tgz' .gitignore

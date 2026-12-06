@@ -187,9 +187,9 @@ check "el Deployment del lab corre en $NS" \
 check "monitoring sigue intacto" \
   bash -c 'test "$(kubectl get ns monitoring -o name 2>/dev/null | wc -l)" -eq 1'
 check "el release del lab no está en monitoring" \
-  bash -c '! helm list -n monitoring -q 2>/dev/null | grep -qx "$1"' _ "$RELEASE"
+  bash -c '! helm list -n monitoring -q 2>/dev/null | grep -x "$1" >/dev/null' _ "$RELEASE"
 check "el release del lab no está en kube-system" \
-  bash -c '! helm list -n kube-system -q 2>/dev/null | grep -qx "$1"' _ "$RELEASE"
+  bash -c '! helm list -n kube-system -q 2>/dev/null | grep -x "$1" >/dev/null' _ "$RELEASE"
 check "el subchart no contiene secretos reales" \
   bash -c '! grep -rqiE "(realsecret|prodpass|changeme!)" "$1"' _ parent/charts/db
 check "el password del subchart es un placeholder" grep -q 'placeholder-cambiame' parent/values.yaml

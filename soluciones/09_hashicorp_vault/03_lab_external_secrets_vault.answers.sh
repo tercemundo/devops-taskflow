@@ -307,7 +307,7 @@ done
 check "con un token inválido el ExternalSecret pasa a Ready=False" test "$bad" -eq 1
 ok "reason=$rs"
 check "el mensaje de error viene del proveedor" \
-  bash -c "kubectl get externalsecret app-config -n '$APP_NS' -o json | grep -qiE 'provider|secret data|permission'"
+  bash -c "kubectl get externalsecret app-config -n '$APP_NS' -o json | grep -iE 'provider|secret data|permission' >/dev/null"
 check "el Secret ya sincronizado NO se borra al fallar el sync" sec_exists
 
 # Restaurar el token bueno.

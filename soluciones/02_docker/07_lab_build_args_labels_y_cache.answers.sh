@@ -74,10 +74,10 @@ check() { if eval "$2"; then ok "$1"; else printf '    \033[31mFALLA:\033[0m %s\
 
 check "el rebuild sin cambios usó caché (>=3 capas CACHED)" '[[ "$CACHED2" -ge 3 ]]'
 check "tocar el código conservó al menos 2 capas cacheadas"  '[[ "$CACHED3" -ge 2 ]]'
-check "LABEL tf.lab.version=1.2.3"        'docker inspect --format "{{index .Config.Labels \"tf.lab.version\"}}" tf-lab-build:1.2.3 | grep -q 1.2.3'
-check "ENV APP_VERSION=1.2.3"             'docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" tf-lab-build:1.2.3 | grep -q "^APP_VERSION=1.2.3$"'
-check "el proceso ve APP_VERSION"         'docker run --rm tf-lab-build:1.2.3 | grep -q "APP_VERSION  = 1.2.3"'
-check "la ARG BASE_IMAGE NO queda en la imagen" '! docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" tf-lab-build:1.2.3 | grep -q BASE_IMAGE'
+check "LABEL tf.lab.version=1.2.3"        'docker inspect --format "{{index .Config.Labels \"tf.lab.version\"}}" tf-lab-build:1.2.3 | grep 1.2.3 >/dev/null'
+check "ENV APP_VERSION=1.2.3"             'docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" tf-lab-build:1.2.3 | grep "^APP_VERSION=1.2.3$" >/dev/null'
+check "el proceso ve APP_VERSION"         'docker run --rm tf-lab-build:1.2.3 | grep "APP_VERSION  = 1.2.3" >/dev/null'
+check "la ARG BASE_IMAGE NO queda en la imagen" '! docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" tf-lab-build:1.2.3 | grep BASE_IMAGE >/dev/null'
 check "existe la imagen sin cache"        'docker image inspect tf-lab-build:nocache >/dev/null 2>&1'
 
 echo

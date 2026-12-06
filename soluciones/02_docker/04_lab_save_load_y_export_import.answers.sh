@@ -71,9 +71,9 @@ check "existe el tar de la imagen"            '[[ -s tf-lab-app-1.0.tar ]]'
 check "el tar es un tar válido con manifest"  'tar -tf tf-lab-app-1.0.tar | grep -q manifest.json'
 check "existe la versión comprimida"          '[[ -s tf-lab-app-1.0.tar.gz ]]'
 check "la imagen fue restaurada (load)"       'docker image inspect tf-lab-app:1.0 >/dev/null 2>&1'
-check "la imagen arranca y muestra version"   'docker run --rm tf-lab-app:1.0 | grep -q "version=1.0.0"'
+check "la imagen arranca y muestra version"   'docker run --rm tf-lab-app:1.0 | grep "version=1.0.0" >/dev/null'
 check "el tamaño comprimido es menor"         '[[ $(stat -c%s tf-lab-app-1.0.tar.gz) -lt $(stat -c%s tf-lab-app-1.0.tar) ]]'
-check "el import NO conserva el CMD"           '! docker inspect --format "{{.Config.Cmd}}" tf-lab-rootfs:1.0 | grep -q greeting'
+check "el import NO conserva el CMD"           '! docker inspect --format "{{.Config.Cmd}}" tf-lab-rootfs:1.0 | grep greeting >/dev/null'
 check "quedaron los recursos del lab"          'docker image inspect tf-lab-rootfs:1.0 >/dev/null 2>&1'
 
 echo

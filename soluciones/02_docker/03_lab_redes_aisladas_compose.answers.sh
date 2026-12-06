@@ -90,7 +90,7 @@ step "Verificaciones"
 fail=0
 check() { if eval "$2"; then ok "$1"; else printf '    \033[31mFALLA:\033[0m %s\n' "$1"; fail=1; fi; }
 
-check "la api logueó DB CONECTADA OK"       'docker logs tf-lab-redes-api-1 2>&1 | grep -q "DB CONECTADA OK"'
+check "la api logueó DB CONECTADA OK"       'docker logs tf-lab-redes-api-1 2>&1 | grep "DB CONECTADA OK" >/dev/null'
 check "db quedó healthy"                    '[[ "$(docker inspect --format "{{.State.Health.Status}}" tf-lab-redes-db-1)" == "healthy" ]]'
 check "db NO publica el 3306 al host"       '[[ -z "$(docker port tf-lab-redes-db-1)" ]]'
 check "backend-net es internal"             '[[ "$(docker network inspect tf-lab-redes_backend-net --format "{{.Internal}}")" == "true" ]]'

@@ -108,7 +108,7 @@ step "Paso 1 — ArgoCD instalado y operativo"
 # ---------------------------------------------------------------------------
 check "el namespace $ARGOCD_NS existe" kubectl get ns "$ARGOCD_NS" -o name
 check "el release de ArgoCD está deployed" \
-  bash -c 'helm list -n "$1" -q 2>/dev/null | grep -qx argocd' _ "$ARGOCD_NS"
+  bash -c 'helm list -n "$1" -q 2>/dev/null | grep -x argocd >/dev/null' _ "$ARGOCD_NS"
 check "el CRD de Applications existe" kubectl get crd applications.argoproj.io -o name
 check "el CRD de AppProjects existe" kubectl get crd appprojects.argoproj.io -o name
 
@@ -130,7 +130,7 @@ kubectl get pods -n "$ARGOCD_NS" 2>/dev/null | sed 's/^/    /'
 step "Paso 2 — conectividad cluster → Gitea"
 # ---------------------------------------------------------------------------
 check "Gitea está en la red del cluster $K3D_NET" \
-  bash -c 'docker inspect "$1" --format "{{range \$k,\$v := .NetworkSettings.Networks}}{{\$k}}{{\"\n\"}}{{end}}" | grep -qx "$2"' \
+  bash -c 'docker inspect "$1" --format "{{range \$k,\$v := .NetworkSettings.Networks}}{{\$k}}{{\"\n\"}}{{end}}" | grep -x "$2" >/dev/null' \
   _ "$GITEA_CONTAINER" "$K3D_NET"
 check "el Secret de credenciales del repo existe" \
   kubectl get secret gitops-repo-creds -n "$ARGOCD_NS" -o name
@@ -305,7 +305,7 @@ check "el namespace monitoring sigue existiendo" kubectl get ns monitoring -o na
 check "el stack de Gitea sigue respondiendo" \
   bash -c 'test "$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/v1/version)" = "200"'
 check "ArgoCD no gestiona recursos de monitoring" \
-  bash -c '! kubectl get application -n "$1" "$2" -o jsonpath="{.status.resources[*].namespace}" 2>/dev/null | grep -q monitoring' \
+  bash -c '! kubectl get application -n "$1" "$2" -o jsonpath="{.status.resources[*].namespace}" 2>/dev/null | grep monitoring >/dev/null' \
   _ "$ARGOCD_NS" "$APP_NAME"
 check "el token de Gitea no quedó en ningún archivo del lab" \
   bash -c 'tok="$(grep "^GITEA_TOKEN=" "$1" | cut -d= -f2-)"; ! grep -rqs -- "$tok" "$2"' \

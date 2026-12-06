@@ -83,10 +83,10 @@ fail=0
 check() { if eval "$2"; then ok "$1"; else printf '    \033[31mFALLA:\033[0m %s\n' "$1"; fail=1; fi; }
 
 check "el registro responde en :5000"                'curl -sf http://localhost:5000/v2/_catalog >/dev/null'
-check "el catálogo contiene tf-lab-api"              'curl -s http://localhost:5000/v2/_catalog | grep -q tf-lab-api'
-check "la API tiene la etiqueta v1"                  'curl -s http://localhost:5000/v2/tf-lab-api/tags/list | grep -q "v1"'
+check "el catálogo contiene tf-lab-api"              'curl -s http://localhost:5000/v2/_catalog | grep tf-lab-api >/dev/null'
+check "la API tiene la etiqueta v1"                  'curl -s http://localhost:5000/v2/tf-lab-api/tags/list | grep "v1" >/dev/null'
 check "la imagen se bajó con pull"                   'docker image inspect '"$REG"'/tf-lab-api:v1 >/dev/null 2>&1'
-check "el contenedor responde en :18080"              'curl -sf http://localhost:18080/ | grep -q tf-lab-api'
+check "el contenedor responde en :18080"              'curl -sf http://localhost:18080/ | grep tf-lab-api >/dev/null'
 check "hay RepoDigest calculado"                     '[[ "$DIGEST" == *sha256:* ]]'
 check "el registro persistió la imagen en su volumen" 'docker exec tf-lab-registry sh -c "test -n \"\$(ls -A /var/lib/registry/docker/registry/v2/repositories)\""'
 

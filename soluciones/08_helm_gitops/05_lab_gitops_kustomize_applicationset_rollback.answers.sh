@@ -141,7 +141,7 @@ check "el selector del Deployment es el mismo en ambos entornos" test "$sel_dev"
 step "Paso 2 — ArgoCD con controlador de ApplicationSet"
 # ---------------------------------------------------------------------------
 check "ArgoCD está instalado en $ARGOCD_NS" \
-  bash -c 'helm list -n "$1" -q 2>/dev/null | grep -qx argocd' _ "$ARGOCD_NS"
+  bash -c 'helm list -n "$1" -q 2>/dev/null | grep -x argocd >/dev/null' _ "$ARGOCD_NS"
 check "existe el CRD de ApplicationSet" kubectl get crd applicationsets.argoproj.io -o name
 check "el AppProject default existe" kubectl get appproject -n "$ARGOCD_NS" default -o name
 
@@ -158,7 +158,7 @@ check "la credencial del repo está tipada para ArgoCD" \
   bash -c 'test "$(kubectl get secret "$1" -n "$2" -o jsonpath="{.metadata.labels.argocd\.argoproj\.io/secret-type}")" = "repository"' \
   _ "$REPO_CREDS" "$ARGOCD_NS"
 check "el repo está accesible desde el pod de ArgoCD (IP interna)" \
-  bash -c 'docker inspect "$1" --format "{{range \$k,\$v := .NetworkSettings.Networks}}{{\$k}}{{\"\n\"}}{{end}}" | grep -qx "$2"' \
+  bash -c 'docker inspect "$1" --format "{{range \$k,\$v := .NetworkSettings.Networks}}{{\$k}}{{\"\n\"}}{{end}}" | grep -x "$2" >/dev/null' \
   _ "$GITEA_CONTAINER" "$K3D_NET"
 
 # ---------------------------------------------------------------------------
@@ -366,7 +366,7 @@ PY
   check "la Application prod deja de estar Healthy" test "$unhealthy" -eq 1
   ok "health de prod con la imagen rota: $(app_field prod .status.health.status)"
   check "hay pods del overlay prod sin poder arrancar" \
-    bash -c 'kubectl get pods -n "$1" 2>/dev/null | grep -qE "ErrImagePull|ImagePullBackOff|InvalidImageName"' _ "$PROD_NS"
+    bash -c 'kubectl get pods -n "$1" 2>/dev/null | grep -E "ErrImagePull|ImagePullBackOff|InvalidImageName" >/dev/null' _ "$PROD_NS"
 
   # -------------------------------------------------------------------------
   step "Paso 7 — ROLLBACK por Git (git revert)"
@@ -417,7 +417,7 @@ check "monitoring sigue intacto (3 releases)" \
 check "el stack de Gitea sigue respondiendo" \
   bash -c 'test "$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/v1/version)" = "200"'
 check "las Applications del lab no gestionan monitoring" \
-  bash -c '! kubectl get application -n "$1" -l lab=gitops-kustomize -o jsonpath="{range .items[*]}{.status.resources[*].namespace} {end}" 2>/dev/null | grep -q monitoring' \
+  bash -c '! kubectl get application -n "$1" -l lab=gitops-kustomize -o jsonpath="{range .items[*]}{.status.resources[*].namespace} {end}" 2>/dev/null | grep monitoring >/dev/null' \
   _ "$ARGOCD_NS"
 check "el token de Gitea no quedó en claro en el escenario" \
   bash -c 'tok="$(grep "^GITEA_TOKEN=" "$1" | cut -d= -f2-)"; ! grep -rqs -- "$tok" "$2"' \

@@ -88,7 +88,7 @@ step "Paso 5 — MariaDB: PVC Bound y Secret"
 pvc_status="$(kubectl -n "$NS" get pvc -l app=mariadb -o jsonpath='{.items[0].status.phase}' 2>/dev/null || true)"
 [[ "$pvc_status" == "Bound" ]] && ok "PVC de MariaDB Bound" || check "PVC de MariaDB Bound" test "$pvc_status" = "Bound"
 for key in MARIADB_USER MARIADB_PASSWORD MARIADB_DATABASE; do
-  if kubectl -n "$NS" get secret db-credentials -o jsonpath="{.data.$key}" 2>/dev/null | grep -q .; then
+  if kubectl -n "$NS" get secret db-credentials -o jsonpath="{.data.$key}" 2>/dev/null | grep . >/dev/null; then
     ok "Secret tiene $key (valor no mostrado)"
   else
     check "Secret tiene $key" false
@@ -149,7 +149,7 @@ trap - EXIT
 step "Paso 9 — el evento llegó al audit-worker (microservicio 2)"
 audit_ok=0
 for _ in $(seq 1 20); do
-  if kubectl -n "$NS" logs -l app=audit-worker --tail=30 2>/dev/null | grep -q "AUDIT.*$title"; then
+  if kubectl -n "$NS" logs -l app=audit-worker --tail=30 2>/dev/null | grep "AUDIT.*$title" >/dev/null; then
     audit_ok=1; break
   fi
   sleep 0.5

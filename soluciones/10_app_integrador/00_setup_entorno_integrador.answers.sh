@@ -58,8 +58,8 @@ else
 fi
 
 step "Paso 3 — registry local"
-if curl -s -m 3 "http://$REGISTRY/v2/" | grep -q '200 OK' 2>/dev/null || \
-   curl -s -m 3 -o /dev/null -w '%{http_code}' "http://$REGISTRY/v2/" | grep -q 200; then
+if curl -s -m 3 "http://$REGISTRY/v2/" | grep '200 OK' >/dev/null 2>/dev/null || \
+   curl -s -m 3 -o /dev/null -w '%{http_code}' "http://$REGISTRY/v2/" | grep 200 >/dev/null; then
   ok "registry responde en $REGISTRY"
 else
   check "registry responde" false
@@ -95,7 +95,7 @@ done
 
 step "Paso 6 — pull REAL desde un nodo"
 # Se usa una imagen del lab 02 si existe; si no, se avisa (no es fallo del lab 00).
-if curl -s -m 3 "http://$REGISTRY/v2/taskflow-api/tags/list" | grep -q '1\.0\.0'; then
+if curl -s -m 3 "http://$REGISTRY/v2/taskflow-api/tags/list" | grep '1\.0\.0' >/dev/null; then
   if docker exec "k3d-$CLUSTER-server-0" \
        crictl pull "taskflow-cicd-registry:5000/taskflow-api:1.0.0" >/dev/null 2>&1; then
     ok "containerd bajó taskflow-api:1.0.0 del registry"

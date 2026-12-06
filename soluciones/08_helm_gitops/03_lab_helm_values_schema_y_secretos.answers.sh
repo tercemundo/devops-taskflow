@@ -246,7 +246,7 @@ check "el namespace $NS es el del lab" kubectl get ns "$NS" -o name
 check "monitoring sigue intacto" \
   bash -c 'test "$(kubectl get ns monitoring -o name 2>/dev/null | wc -l)" -eq 1'
 check "el release no está en monitoring" \
-  bash -c '! helm list -n monitoring -q 2>/dev/null | grep -qx "$1"' _ "$RELEASE"
+  bash -c '! helm list -n monitoring -q 2>/dev/null | grep -x "$1" >/dev/null' _ "$RELEASE"
 
 if [[ "$fail" -ne 0 ]]; then die "al menos una verificación falló"; fi
 

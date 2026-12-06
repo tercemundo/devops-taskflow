@@ -85,7 +85,7 @@ check() { if eval "$2"; then ok "$1"; else printf '    \033[31mFALLA:\033[0m %s\
 
 check "la imagen good es más chica que bad"   '[[ "$SIZE_GOOD" -lt "$SIZE_BAD" ]]'
 check "corre como uid=1001 (appuser)"         '[[ "$ID_OUT" == *"uid=1001"* ]]'
-check "la API responde optimized=true"        'docker run -d --name tf-lab-api-good -p '"$PORT"':8000 taskflow-api:good >/dev/null && sleep 4 && curl -sf http://localhost:'"$PORT"'/ | grep -q "\"optimized\":true" && docker rm -f tf-lab-api-good >/dev/null'
+check "la API responde optimized=true"        'docker run -d --name tf-lab-api-good -p '"$PORT"':8000 taskflow-api:good >/dev/null && sleep 4 && curl -sf http://localhost:'"$PORT"'/ | grep "\"optimized\":true" >/dev/null && docker rm -f tf-lab-api-good >/dev/null'
 check "la imagen runtime no tiene gcc"        '! docker run --rm --entrypoint sh taskflow-api:good -c "command -v gcc" >/dev/null 2>&1'
 check "existe Dockerfile.good multi-stage"    'grep -q "AS builder" Dockerfile.good && grep -q "^USER 1001" Dockerfile.good'
 

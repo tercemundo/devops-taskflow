@@ -72,10 +72,10 @@ check() { if eval "$2"; then ok "$1"; else printf '    \033[31mFALLA:\033[0m %s\
 check "-e llega al proceso"        '[[ "$(docker run --rm -e APP_ENV=production alpine:3.20 printenv APP_ENV)" == "production" ]]'
 check "-e sin valor toma el host"  '[ -n "$(MY_VAR=desde_el_host docker run --rm -e MY_VAR alpine:3.20 printenv MY_VAR)" ]'
 check "--env-file carga DB_HOST"   '[ "$(docker run --rm --env-file app.env alpine:3.20 printenv DB_HOST)" == "mariadb" ]'
-check "las env quedan en .Config.Env" 'docker run -d --name tf-lab-inspect --env-file app.env alpine:3.20 sleep 30 >/dev/null && sleep 1 && docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" tf-lab-inspect | grep -q "^DB_PORT=3306$" && docker rm -f tf-lab-inspect >/dev/null'
+check "las env quedan en .Config.Env" 'docker run -d --name tf-lab-inspect --env-file app.env alpine:3.20 sleep 30 >/dev/null && sleep 1 && docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" tf-lab-inspect | grep "^DB_PORT=3306$" >/dev/null && docker rm -f tf-lab-inspect >/dev/null'
 check "-e pisa a --env-file"       '[[ "$(docker run --rm --env-file app.env -e LOG_LEVEL=trace alpine:3.20 printenv LOG_LEVEL)" == "trace" ]]'
 check "la imagen del lab existe"   'docker image inspect tf-lab-env:1.0 >/dev/null 2>&1'
-check "no quedan contenedores tmp" '! docker ps -a --format "{{.Names}}" | grep -q "^tf-lab-env-check$"'
+check "no quedan contenedores tmp" '! docker ps -a --format "{{.Names}}" | grep "^tf-lab-env-check$" >/dev/null'
 
 echo
 if [[ $fail -eq 0 ]]; then

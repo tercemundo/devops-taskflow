@@ -111,7 +111,7 @@ other="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: otro.local' "http://12
 step "Paso 8 — el evento llegó al audit-worker"
 audit_ok=0
 for _ in $(seq 1 20); do
-  if kubectl -n "$NS" logs -l app=audit-worker --tail=40 2>/dev/null | grep -q "AUDIT.*$title"; then
+  if kubectl -n "$NS" logs -l app=audit-worker --tail=40 2>/dev/null | grep "AUDIT.*$title" >/dev/null; then
     audit_ok=1; break
   fi
   sleep 0.5

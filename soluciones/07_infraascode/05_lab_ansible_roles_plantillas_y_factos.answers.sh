@@ -40,7 +40,7 @@ check() {
 export PYTHONWARNINGS=ignore
 
 dpkg_instalado() {
-  dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+  dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep 'install ok installed' >/dev/null
 }
 
 # ---------------------------------------------------------------------------
@@ -250,7 +250,7 @@ check "sin claves con apariencia de secreto en el escenario" \
   bash -c '! grep -RqsEi "(password|passwd|secret|token|api[_-]?key)[[:space:]]*[:=][[:space:]]*[^\"$ {]" \
              --include="*.yml" --include="*.cfg" "$1"' _ "$WORK_DIR"
 check "sin archivos de credenciales (.vault_pass, id_rsa)" \
-  bash -c '! find "$1" -maxdepth 2 \( -name "id_rsa*" -o -name ".vault_pass*" -o -name "*.pem" \) | grep -q .' _ "$WORK_DIR"
+  bash -c '! find "$1" -maxdepth 2 \( -name "id_rsa*" -o -name ".vault_pass*" -o -name "*.pem" \) | grep . >/dev/null' _ "$WORK_DIR"
 check "rutas acotadas al escenario" \
   bash -c 'grep -Rqs "/tmp/lab-infra-ansible-roles" "$1"' _ "$WORK_DIR"
 check "el paquete sólo se referencia con la variable del lab" \

@@ -199,7 +199,7 @@ else
   ok "la contraseña del vault no aparece en ningún log"
 fi
 check "sin archivos de credenciales fuera del escenario" \
-  bash -c '! find "$1" -maxdepth 2 \( -name "id_rsa*" -o -name "*.pem" \) | grep -q .' _ "$WORK_DIR"
+  bash -c '! find "$1" -maxdepth 2 \( -name "id_rsa*" -o -name "*.pem" \) | grep . >/dev/null' _ "$WORK_DIR"
 check "rutas acotadas al escenario" \
   bash -c 'grep -Rqs "/tmp/lab-ansible-taskflow" "$1"' _ "$WORK_DIR"
 check "estado y contraseña ignorados por git" \
