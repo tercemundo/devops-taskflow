@@ -107,6 +107,45 @@ SUDO="sudo"
 
 [[ "$ARCH" == "amd64" ]] || warn "arquitectura $ARCH: algunas herramientas pueden no tener binario precompilado."
 
+# Un locale heredado por SSH (p. ej. LC_TIME=es_AR.UTF-8) que no está generado en
+# la máquina rompe a Ansible con "unsupported locale setting". sshd reenvía LANG y
+# LC_* (AcceptEnv), así que el setup puede recibir locales del cliente que aquí no
+# existen. Se valida variable por variable y se descartan sólo las que faltan.
+#
+# 'locale -a' lista los nombres sin codificación (en_US.utf8), mientras que las
+# variables usan en_US.UTF-8: hay que normalizar ambos lados antes de comparar.
+locale_available() {
+  local want avail
+  want="$(printf '%s' "${1%%.*}" | tr '[:upper:]' '[:lower:]' | tr -d '-')"
+  [[ -n "$want" ]] || return 1
+  while read -r avail; do
+    avail="$(printf '%s' "${avail%%.*}" | tr '[:upper:]' '[:lower:]' | tr -d '-')"
+    [[ "$avail" == "$want" ]] && return 0
+  done < <(locale -a 2>/dev/null)
+  return 1
+}
+
+fix_locale() {
+  local var val dropped=()
+  for var in LC_ALL LANG LC_CTYPE LC_NUMERIC LC_TIME LC_COLLATE LC_MONETARY \
+             LC_MESSAGES LC_PAPER LC_NAME LC_ADDRESS LC_TELEPHONE \
+             LC_MEASUREMENT LC_IDENTIFICATION; do
+    val="${!var:-}"
+    [[ -n "$val" ]] || continue
+    if ! locale_available "$val"; then
+      unset "$var"
+      dropped+=("$var=$val")
+    fi
+  done
+  if (( ${#dropped[@]} )); then
+    # Garantiza un locale consistente para el resto del script: LANG siempre
+    # definido y C.UTF-8 existe en Debian 12 por defecto.
+    [[ -n "${LANG:-}" ]] || export LANG=C.UTF-8
+    warn "locale(s) heredado(s) no disponible(s) en esta máquina, descartados: ${dropped[*]}"
+  fi
+}
+fix_locale
+
 # ---------------------------------------------------------------------------
 step "Utilidades base del sistema"
 # ---------------------------------------------------------------------------
@@ -139,12 +178,17 @@ $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
   info "docker instalado: $(docker --version)"
 fi
 $SUDO usermod -aG docker "$DEVOPS_USER"
-# El grupo recién añadido no aplica a esta sesión: si el socket no responde, se
-# usa 'sg docker' para el resto del script (sin necesidad de cerrar sesión).
-if docker info >/dev/null 2>&1; then
-  DOCKER() { docker "$@"; }
-else
-  DOCKER() { sg docker -c "$(printf '%q ' docker "$@")"; }
+# El daemon recién instalado puede tardar unos segundos en crear el socket; si se
+# consulta demasiado pronto, el chequeo falla y el script elige un camino que no
+# corresponde. Se espera explícitamente.
+for _ in $(seq 1 30); do
+  docker info >/dev/null 2>&1 && break
+  sleep 1
+done
+if ! docker info >/dev/null 2>&1; then
+  # Corriendo como root el socket siempre es accesible, así que esto sólo puede
+  # pasar por una instalación fallida del daemon: mejor abortar que seguir.
+  die "el daemon de Docker no responde. Revisá 'sudo systemctl status docker' y volvé a correr el script."
 fi
 
 # ---------------------------------------------------------------------------
@@ -288,7 +332,8 @@ else
 fi
 # community.general: la usan los roles de hardening de los labs 05 y 07.
 if ! "$ANSIBLE_VENV/bin/ansible-galaxy" collection list 2>/dev/null | grep -q community.general; then
-  "$ANSIBLE_VENV/bin/ansible-galaxy" collection install -q community.general
+  # ansible-galaxy no acepta -q: se silencia la salida normal sin ocultar errores.
+  "$ANSIBLE_VENV/bin/ansible-galaxy" collection install community.general >/dev/null
   info "colección community.general instalada"
 else
   info "community.general ya presente"
@@ -332,7 +377,7 @@ else
   #   -p INGRESS:80@loadbalancer Traefik queda accesible desde el host
   #   -p API:6443@server         API en un puerto fijo (el curso usa $API_PORT)
   #   --wait                     no sigue hasta que el API responda
-  DOCKER k3d cluster create "$CLUSTER_NAME" \
+  k3d cluster create "$CLUSTER_NAME" \
     --agents 2 \
     --api-port "$API_PORT" \
     -p "${INGRESS_PORT}:80@loadbalancer" \
@@ -349,6 +394,18 @@ if command -v k3d >/dev/null 2>&1 && k3d cluster list 2>/dev/null | grep -q "^${
   mv "$KUBECONFIG_FILE.tmp" "$KUBECONFIG_FILE"
   chmod 0600 "$KUBECONFIG_FILE"
   info "kubeconfig escrito en $KUBECONFIG_FILE"
+
+  # k3d termina cuando el API responde, pero Traefik se instala después con un
+  # HelmJob interno y puede tardar ~30 s más. Sin esta espera, la verificación
+  # final falla por carrera aunque el clúster esté perfecto.
+  export KUBECONFIG="$KUBECONFIG_FILE"
+  for _ in $(seq 1 60); do
+    kubectl get ingressclass traefik >/dev/null 2>&1 && break
+    sleep 2
+  done
+  kubectl get ingressclass traefik >/dev/null 2>&1 \
+    && info "Traefik listo (ingressClass traefik)" \
+    || warn "Traefik todavía no publicó su ingressClass; puede tardar unos segundos más"
 fi
 
 # ---------------------------------------------------------------------------
@@ -402,7 +459,7 @@ check "actionlint"        bash -c "command -v actionlint >/dev/null || test -x '
 check "gt"                bash -c "command -v gt >/dev/null || test -x '$TOOLS_DIR/bin/gt'"
 check "clúster responde"  kubectl cluster-info
 check "nodos Ready"       bash -c '[[ "$(kubectl get nodes --no-headers 2>/dev/null | grep -c " Ready")" -ge 3 ]]'
-check "ingressClass traefik" kubectl get ingressclass traefik
+check "ingressClass traefik" bash -c 'for i in $(seq 1 30); do kubectl get ingressclass traefik >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1'
 check "2 agents"          bash -c '[[ "$(kubectl get nodes --no-headers | grep -vc control-plane)" -ge 2 ]]'
 
 if [[ "$FAILS" -gt 0 ]]; then
