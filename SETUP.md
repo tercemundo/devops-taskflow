@@ -352,9 +352,25 @@ Hace tres cosas:
    posterior vuelve a necesitar.
 3. Limpia la caché de build.
 
-**Qué se conserva siempre:** `rancher/k3s*`, `ghcr.io/k3d-io/*` (la
-infraestructura del clúster, que si se borra no arranca), y cualquier imagen que
-tenga un contenedor vivo.
+**Ojo con los dos Docker.** Hay imágenes en dos lugares distintos:
+
+| Dónde | Quién baja las imágenes | Qué módulos |
+|---|---|---|
+| Docker del host | los labs de Docker | 02 |
+| containerd de cada nodo k3d | los labs de Kubernetes | 03, 08, 10, 11 |
+
+Un `docker images` en el host no muestra `nginx` ni `busybox` aunque los labs de
+Kubernetes las hayan descargado: están dentro de los nodos. El script limpia en
+los dos lugares. Si querés verlas a mano:
+
+```bash
+docker exec k3d-tf-lab-agent-0 crictl images
+```
+
+**Qué se conserva siempre:** en el host, `rancher/k3s*` y `ghcr.io/k3d-io/*`
+(si se borran, el clúster no arranca). Dentro de los nodos, todo `rancher/*`
+(pause, coredns, traefik, klipper, metrics-server, local-path-provisioner) y
+cualquier imagen que tenga un pod vivo.
 
 **Por qué no borra todo:** si el criterio fuera "borrar todo lo que no esté
 protegido", cerrar el módulo 01 borraría imágenes que en realidad descargó el
