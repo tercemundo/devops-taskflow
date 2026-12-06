@@ -127,6 +127,13 @@ Los módulos **01, 02 y 03** agrupan todo lo de un módulo en una sola carpeta:
 01/soluciones/NN_lab_*.answers.sh         solución ejecutable y verificable
 01/soluciones/NN_lab_*.cast               ascii-cinema: la corrida completa grabada
 01/cleanup/NN_lab_*.cleanup.sh            borra lo que creó el lab
+01/desafios/desafioN.pdf                  el desafío para entregar: consigna + solución
+```
+
+Los PDF de `desafios/` se regeneran desde el propio repo:
+
+```bash
+bash scripts/gen-desafios-modulo.sh 01 02 03
 ```
 
 Los módulos **05 a 11** conservan el esquema anterior, con los tres árboles en

@@ -334,8 +334,34 @@ bien: significa que Traefik contestó), el entorno está listo.
 
 ---
 
-## Ascii-cinema de las soluciones
+## Desafíos en PDF
 
+Cada módulo de los que usan el esquema nuevo tiene una carpeta `desafios/` con
+un PDF por ejercicio:
+
+```
+01/desafios/desafio1.pdf  ...  desafio6.pdf
+02/desafios/desafio1.pdf  ...  desafio9.pdf
+03/desafios/desafio1.pdf  ...  desafio9.pdf
+```
+
+Cada PDF trae la consigna y la solución completa del ejercicio: objetivo,
+datos del escenario (directorio, namespace, imágenes), los pasos a resolver y
+la guía con los comandos y las salidas esperadas.
+
+Se regeneran desde el repo, sin herramientas externas más allá de Chrome:
+
+```bash
+bash scripts/gen-desafios-modulo.sh 01 02 03
+```
+
+El generador toma la consigna del bloque `CONSIGNA` del script del lab y la
+solución del `.md` correspondiente. Si editás un lab, volvé a correrlo y los PDF
+se actualizan. Requiere `google-chrome` o `chromium` en el PATH.
+
+---
+
+## Ascii-cinema de las soluciones
 Cada solución de los módulos 01, 02 y 03 tiene su corrida grabada en un `.cast`
 de asciinema, al lado del `.md`:
 
