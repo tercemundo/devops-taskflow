@@ -346,22 +346,51 @@ mkdir -p "$TOOLS_DIR"/{bin,venvs,logs,helm,chart-values,recordings}
 chmod 0755 "$TOOLS_DIR"
 $SUDO chown -R "$DEVOPS_USER:$DEVOPS_USER" "$TOOLS_DIR"
 
-# PATH + KUBECONFIG para sesiones interactivas. Los scripts del curso además
-# exportan estas variables por su cuenta, así que no dependen del perfil.
+# PATH + KUBECONFIG. Importante: el bloque se inserta AL PRINCIPIO de .bashrc.
+# El .bashrc de Debian arranca con un guard que corta las shells no interactivas
+# ('case $- in *i*) ;; *) return;; esac'); cualquier export agregado al final
+# nunca se aplica en `bash -c`, `bash -lc` ni en scripts, y herramientas que
+# viven sólo en $TOOLS_DIR/bin (gt, actionlint) quedan invisibles.
 BASHRC="/home/$DEVOPS_USER/.bashrc"
-if ! grep -q 'devops-taskflow-tools/bin' "$BASHRC" 2>/dev/null; then
-  cat >> "$BASHRC" <<EOF
+PROFILE_D="/etc/profile.d/devops-taskflow.sh"
 
+PROFILE_BLOCK=$(cat <<EOF
 # --- devops-taskflow -------------------------------------------------------
+# Debe quedar antes del guard de shell no interactiva de Debian.
 export PATH="$TOOLS_DIR/bin:\$PATH"
 export KUBECONFIG="$TOOLS_DIR/kubeconfig"
 export TF_PLUGIN_CACHE_DIR="$TOOLS_DIR/terraform-plugin-cache"
 # ---------------------------------------------------------------------------
 EOF
-  info "PATH y KUBECONFIG agregados a $BASHRC"
-else
-  info "el perfil ya estaba configurado"
+)
+
+# Quita una versión previa del bloque, sin importar dónde esté, para que la
+# reubicación sea idempotente.
+strip_block() {
+  local file="$1"
+  [[ -f "$file" ]] || return 0
+  awk '
+    /^# --- devops-taskflow -+$/ { skip = 1; next }
+    skip && /^# -+$/           { skip = 0; next }
+    !skip
+  ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+}
+
+if [[ -f "$BASHRC" ]]; then
+  strip_block "$BASHRC"
+  { printf '%s\n\n' "$PROFILE_BLOCK"; cat "$BASHRC"; } > "$BASHRC.tmp" \
+    && mv "$BASHRC.tmp" "$BASHRC"
+  chown "$DEVOPS_USER:$DEVOPS_USER" "$BASHRC"
+  info "PATH y KUBECONFIG configurados al inicio de $BASHRC"
 fi
+
+# Login shells no leen .bashrc: se cubre también vía /etc/profile.d.
+# Escribir ahí requiere root; el script corre como $DEVOPS_USER, así que va por $SUDO.
+PROFILE_TMP="$(mktemp)"
+printf '%s\n' "$PROFILE_BLOCK" > "$PROFILE_TMP"
+$SUDO install -m 0644 -o root -g root "$PROFILE_TMP" "$PROFILE_D"
+rm -f "$PROFILE_TMP"
+info "PATH y KUBECONFIG exportados en $PROFILE_D"
 
 # ---------------------------------------------------------------------------
 step "Clúster k3d '$CLUSTER_NAME' (1 server + 2 agents + Traefik)"
