@@ -1,0 +1,12 @@
+{"version": 2, "width": 100, "height": 32, "timestamp": 1796623030, "idle_time_limit": 2.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "TaskFlow - 04/01_lab_ci_basico_workflows_y_tests"}
+[0.6, "o", "\r\n\u001b[1;36m==> Paso 1 — suite real con unittest de la biblioteca estándar\u001b[0m\r\n"]
+[1.2, "o", "test_add_normaliza_el_titulo (tests.test_taskflow.TaskManagerTests.test_add_normaliza_el_titulo) ... ok\r\ntest_add_rechaza_duplicados_sin_distinguir_mayusculas (tests.test_taskflow.TaskManagerTests.test_add_rechaza_duplicados_sin_distinguir_mayusculas) ... ok\r\ntest_add_rechaza_un_titulo_vacio (tests.test_taskflow.TaskManagerTests.test_add_rechaza_un_titulo_vacio) ... ok\r\ntest_complete_falla_si_la_tarea_no_existe (tests.test_taskflow.TaskManagerTests.test_complete_falla_si_la_tarea_no_existe) ... ok\r\ntest_complete_marca_la_tarea (tests.test_taskflow.TaskManagerTests.test_complete_marca_la_tarea) ... ok\r\ntest_list_devuelve_copias (tests.test_taskflow.TaskManagerTests.test_list_devuelve_copias) ... ok\r\n"]
+[1.8, "o", "\r\n----------------------------------------------------------------------\r\nRan 6 tests in 0.000s\r\n\r\nOK\r\n"]
+[2.352, "o", "\r\n\u001b[1;36m==> Paso 2 — validación estructural del workflow Gitea\u001b[0m\r\n"]
+[2.952, "o", "  on: push, pull_request y workflow_dispatch\r\n  permissions: contents: read; timeout y concurrency configurados\r\n  job tests: ubuntu-latest, builtin:checkout y unittest\r\n"]
+[3.536, "o", "\r\n\u001b[1;36m==> Paso 3 — actionlint con adaptación estática para Gitea\u001b[0m\r\n"]
+[4.136, "o", "    \u001b[32mOK:\u001b[0m actionlint validó una copia temporal; el original conserva builtin:checkout\r\n\r\n\u001b[1;36m==> Paso 4 — run real en Gitea local estrictamente opt-in\u001b[0m\r\n"]
+[4.728, "o", "  Omitido (RUN_GITEA_LIVE=0): no se leyó gitea.env, ni hubo Git/red/API.\r\n"]
+[4.992, "o", "\r\n\u001b[1;36m==> Verificaciones\u001b[0m\r\n"]
+[5.592, "o", "    \u001b[32mOK:\u001b[0m los seis tests unitarios finalizaron correctamente\r\n    \u001b[32mOK:\u001b[0m workflow Gitea, triggers, runner, timeout y concurrency válidos\r\n"]
+[6.192, "o", "    \u001b[32mOK:\u001b[0m el reporte local de unittest existe\r\n\r\n\u001b[1;32mRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\u001b[0m\r\n"]
