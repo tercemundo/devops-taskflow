@@ -90,6 +90,24 @@ PY
 fi
 [[ -x "$TF_BIN" ]] || die "no se pudo preparar $TF_BIN"
 
+# --- Dependencia del cluster: el namespace "monitoring" ----------------------
+# Estos labs leen "monitoring" como ejemplo de recurso que YA existe (data
+# source): el ejercicio es observar cómo el plan lo lee sin proponer cambios.
+# En el curso lo crea el módulo 09 (observabilidad), que va al final, y este
+# lab es anterior: sin ese namespace el data source falla y no queda nada que
+# leer. Se asegura acá, de forma idempotente: si ya existe no se toca, y
+# ningún cleanup de este módulo lo borra.
+step "Asegurar el namespace monitoring (lo LEE el data source)"
+if ! command -v kubectl >/dev/null 2>&1; then
+  printf '    aviso: falta kubectl; no se puede preparar monitoring (el plan fallará)\n' >&2
+elif kubectl get namespace monitoring >/dev/null 2>&1; then
+  echo "    ya existe: monitoring (se deja intacto)"
+else
+  kubectl create namespace monitoring >/dev/null 2>&1 \
+    || die "no se pudo crear el namespace monitoring"
+  echo "    creado: monitoring"
+fi
+
 # --- Escenario --------------------------------------------------------------
 step "Generar el escenario en $WORK_DIR"
 umask 022

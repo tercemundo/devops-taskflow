@@ -89,6 +89,28 @@ PY
 fi
 [[ -x "$TF_BIN" ]] || die "no se pudo preparar $TF_BIN"
 
+# --- Dependencia del cluster: los namespaces reutilizados -------------------
+# Este lab reusa namespaces que YA existen, en vez de crearlos: ese es el
+# punto del ejercicio (data source + for_each, sin gestión de Terraform).
+# "monitoring" lo crea el módulo 09 (observabilidad), que va al final del
+# curso; "taskflow-lab" lo usa el módulo 03 pero su cleanup lo borra. Se
+# aseguran acá, idempotente: si existen no se tocan, y ningún cleanup de este
+# módulo los borra.
+step "Asegurar los namespaces reutilizados (los LEE el data source)"
+if ! command -v kubectl >/dev/null 2>&1; then
+  printf '    aviso: falta kubectl; no se pueden preparar (el plan fallará)\n' >&2
+else
+  for ns in monitoring taskflow-lab; do
+    if kubectl get namespace "$ns" >/dev/null 2>&1; then
+      echo "    ya existe: $ns (se deja intacto)"
+    else
+      kubectl create namespace "$ns" >/dev/null 2>&1 \
+        || die "no se pudo crear el namespace $ns"
+      echo "    creado: $ns"
+    fi
+  done
+fi
+
 # --- Escenario --------------------------------------------------------------
 step "Generar el escenario en $WORK_DIR"
 umask 022

@@ -89,6 +89,23 @@ PY
 fi
 [[ -x "$TF_BIN" ]] || die "no se pudo preparar $TF_BIN"
 
+# --- Dependencia del cluster: el namespace "monitoring" ----------------------
+# El módulo reutilizable del lab se ejercita con dos instancias: una crea su
+# namespace y otra reusa "monitoring" con create = false. Esa segunda sólo
+# puede LEER un namespace que ya exista; en el curso lo crea el módulo 09
+# (observabilidad), que va al final. Se asegura acá, idempotente: si existe no
+# se toca, y el cleanup del lab no lo borra (sólo sale del estado).
+step "Asegurar el namespace monitoring (lo LEE la instancia create = false)"
+if ! command -v kubectl >/dev/null 2>&1; then
+  printf '    aviso: falta kubectl; no se puede preparar monitoring (el apply fallará)\n' >&2
+elif kubectl get namespace monitoring >/dev/null 2>&1; then
+  echo "    ya existe: monitoring (se deja intacto)"
+else
+  kubectl create namespace monitoring >/dev/null 2>&1 \
+    || die "no se pudo crear el namespace monitoring"
+  echo "    creado: monitoring"
+fi
+
 # --- Escenario --------------------------------------------------------------
 step "Generar el escenario en $WORK_DIR"
 umask 022

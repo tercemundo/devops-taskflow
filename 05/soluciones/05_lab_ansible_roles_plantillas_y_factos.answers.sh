@@ -201,7 +201,10 @@ check "contiene el banner y la versión" grep -Fq 'TaskFlow 1.0.0' "$index"
 check "contiene el hostname real (fact)" \
   bash -c 'grep -q "Host: $(hostname -s)" "$1"' _ "$index"
 check "contiene la distribución real (fact)" \
-  bash -c 'grep -q "Sistema: $(. /etc/os-release; echo "$PRETTY_NAME")" "$1"' _ "$index"
+  bash -c 'distro="$(. /etc/os-release; echo "${ID^}")"
+           if [[ -r /etc/debian_version ]]; then ver="$(cat /etc/debian_version)"
+           else ver="$(. /etc/os-release; echo "$VERSION_ID")"; fi
+           grep -qF "Sistema: $distro $ver" "$1"' _ "$index"
 check "contiene el puerto de group_vars" grep -Fq 'Puerto: 8080' "$index"
 check "facts.json existe" test -f "$WORK_DIR/web/facts.json"
 python3 - "$WORK_DIR/web/facts.json" <<'PY'
