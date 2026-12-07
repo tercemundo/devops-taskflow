@@ -174,8 +174,12 @@ for s in "$MOD"/scripts/*.sh; do
   if [[ "$SEQ" == "1" ]]; then
     [[ "$primer" == "1" ]] && { echo "  limpiando el módulo..."; limpiar_modulo; primer=0; }
   else
-    echo "  limpiando $lab..."
-    limpiar_uno "$MOD/cleanup/$lab.cleanup.sh"
+    # Módulos no acumulativos: se limpia el módulo ENTERO antes de cada lab,
+    # no sólo el suyo. Varios labs comparten recursos (los dos Vault del 07
+    # usan el 8200) y un resto del anterior hace fallar al siguiente por una
+    # razón que no tiene que ver con el ejercicio.
+    echo "  limpiando el módulo antes de $lab..."
+    limpiar_modulo
   fi
 
   grabar "$lab"; r=$?
