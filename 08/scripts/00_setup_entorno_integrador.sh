@@ -67,20 +67,23 @@ if docker network inspect "k3d-$CLUSTER" >/dev/null 2>&1; then
   # de una corrida anterior). Se busca por lo que importa: qué contenedor
   # publica el puerto del registry. Si se fija el nombre de antemano, el lab
   # falla en una máquina perfectamente válida.
-  if ! docker network inspect "k3d-$CLUSTER" --format '{{range .Containers}}{{.Name}} {{end}}' \
-       | grep -qw "$REGISTRY_CONTAINER"; then
-    real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
-            | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
-    if [[ -n "$real" ]]; then
-      docker network connect "k3d-$CLUSTER" "$real"
-      REGISTRY_CONTAINER="$real"
-      echo "  registry ($real) conectado a la red k3d-$CLUSTER"
-    else
-      echo "  AVISO: no se encontró el contenedor del registry en el puerto $REGISTRY_PORT;" >&2
-      echo "         los nodos no podrán bajar imágenes (¿registry fuera de Docker?)" >&2
-    fi
+  # Primero se identifica el contenedor real (puede no llamarse como el
+  # preferido) y RECIÉN DESPUÉS se mira si ya está en la red: conectarlo dos
+  # veces falla con "already exists in network".
+  real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
+          | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
+  if [[ -z "$real" ]]; then
+    echo "  AVISO: no se encontró el contenedor del registry en el puerto $REGISTRY_PORT;" >&2
+    echo "         los nodos no podrán bajar imágenes (¿registry fuera de Docker?)" >&2
   else
-    echo "  registry ya estaba en la red k3d-$CLUSTER"
+    REGISTRY_CONTAINER="$real"
+    if docker network inspect "k3d-$CLUSTER" --format '{{range .Containers}}{{.Name}} {{end}}' \
+         | grep -qw "$real"; then
+      echo "  registry ($real) ya estaba en la red k3d-$CLUSTER"
+    else
+      docker network connect "k3d-$CLUSTER" "$real"
+      echo "  registry ($real) conectado a la red k3d-$CLUSTER"
+    fi
   fi
 
   for node in $(docker ps --filter "name=k3d-$CLUSTER-" --format '{{.Names}}' | grep -v serverlb); do

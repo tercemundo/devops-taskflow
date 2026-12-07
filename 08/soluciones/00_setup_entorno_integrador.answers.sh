@@ -68,20 +68,22 @@ fi
 
 step "Paso 4 — el registry es alcanzable desde los nodos"
 if docker network inspect "$K3D_NET" >/dev/null 2>&1; then
-  if docker network inspect "$K3D_NET" --format '{{range .Containers}}{{.Name}} {{end}}' \
-       | grep -qw "$REGISTRY_CONTAINER"; then
-    ok "registry en la red $K3D_NET"
+  # Se identifica el contenedor real (puede llamarse distinto del preferido)
+  # y después se mira si ya está en la red: conectarlo dos veces falla con
+  # "already exists in network".
+  real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
+          | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
+  if [[ -z "$real" ]]; then
+    check "hay un contenedor publicando el puerto $REGISTRY_PORT" false
   else
-    # Puede llamarse distinto según cómo se levantó: se busca por puerto.
-    real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
-            | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
-    if [[ -n "$real" ]]; then
-      REGISTRY_CONTAINER="$real"
-      warn "registry ($real) fuera de la red $K3D_NET: se conecta (aditivo, no recrea)"
-      docker network connect "$K3D_NET" "$REGISTRY_CONTAINER" \
-        && ok "registry conectado a $K3D_NET" || check "conectar registry" false
+    REGISTRY_CONTAINER="$real"
+    if docker network inspect "$K3D_NET" --format '{{range .Containers}}{{.Name}} {{end}}' \
+         | grep -qw "$real"; then
+      ok "registry ($real) en la red $K3D_NET"
     else
-      check "hay un contenedor publicando el puerto $REGISTRY_PORT" false
+      warn "registry ($real) fuera de la red $K3D_NET: se conecta (aditivo, no recrea)"
+      docker network connect "$K3D_NET" "$real" \
+        && ok "registry conectado a $K3D_NET" || check "conectar registry" false
     fi
   fi
 else
