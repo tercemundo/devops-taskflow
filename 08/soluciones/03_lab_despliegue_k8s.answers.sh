@@ -25,6 +25,19 @@ REPO="/home/devops/devops-taskflow"
 TOOLS_DIR="/home/devops/devops-taskflow-tools"
 NS="${NS:-taskflow-app}"
 TAG="${TAG:-$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo manual)}"
+# Puerto libre para el port-forward. Los labs comparten máquina y un puerto
+# fijo puede estar tomado por un resto de otro lab: el port-forward moriría en
+# silencio y el curl de espera respondería contra el servidor ajeno.
+free_port() {
+  local p
+  for p in $(seq "${1:-18100}" "${2:-18200}"); do
+    if ! (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+      echo "$p"; return 0
+    fi
+  done
+  return 1
+}
+
 PORT="${PORT:-$(free_port 18100 18200)}"
 
 export PATH="$TOOLS_DIR/bin:$PATH"
@@ -40,19 +53,6 @@ command -v curl >/dev/null 2>&1 || die "falta curl"
 
 fail=0
 check() { local d="$1"; shift; if "$@"; then ok "$d"; else printf '    \033[31mFALLA:\033[0m %s\n' "$d"; fail=1; fi; }
-
-# Puerto libre para el port-forward. Los labs comparten máquina y un puerto
-# fijo puede estar tomado por un resto de otro lab: el port-forward moriría en
-# silencio y el curl de espera respondería contra el servidor ajeno.
-free_port() {
-  local p
-  for p in $(seq "${1:-18100}" "${2:-18200}"); do
-    if ! (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
-      echo "$p"; return 0
-    fi
-  done
-  return 1
-}
 
 step "Paso 0 — escenario y clúster"
 [[ -d "$WORK_DIR" && ! -L "$WORK_DIR" ]] || { echo "  regenerando escenario"; bash "$SETUP" >/dev/null; }
