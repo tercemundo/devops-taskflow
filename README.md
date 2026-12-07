@@ -8,6 +8,8 @@ El último módulo es un proyecto integrador completo: una aplicación real
 build y push a un registry local, despliegue en Kubernetes, exposición por
 Ingress con Traefik y entrega GitOps con Helm + ArgoCD.
 
+- **Leé esto primero:** [`leer.md`](leer.md) — tres problemas que cuestan
+  tiempo si no los sabés antes (locale, módulos acumulativos, inotify).
 - **Instalación:** [`SETUP.md`](SETUP.md) — setup automático, requisitos de RAM
   y disco medidos, y solución de problemas.
 - **Índice de los 59 labs:** [`README_EJERCICIOS.md`](README_EJERCICIOS.md)
