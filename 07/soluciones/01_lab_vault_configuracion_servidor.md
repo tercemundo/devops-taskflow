@@ -293,7 +293,8 @@ VAULT_CLEANUP_CONFIRM=taskflow-vault \
 Antes de matar el proceso **verifica su identidad** (`/proc/<pid>/cmdline` debe
 ser `vault server` con **nuestra** config): nunca mata un PID a ciegas.
 
-> El binario de Vault queda cacheado en `/tmp/opencode/vault-cache` y verificado
+> El binario de Vault queda cacheado en el directorio temporal del sistema
+> (`$TMPDIR`, o `/tmp` si no está definido) bajo `vault-cache`, y verificado
 > por SHA256: evita re-descargar 178 MB por corrida.
 
 ---

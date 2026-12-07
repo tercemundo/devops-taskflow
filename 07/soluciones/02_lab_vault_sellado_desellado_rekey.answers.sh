@@ -89,7 +89,7 @@ start_edge() {
 # Sin --fail: si el server rechaza la llave necesitamos ver el cuerpo del error.
 unseal_share() {  # unseal_share <json-init> <indice> <addr> [campo]
   local initf="$1" idx="$2" addr="$3" campo="${4:-unseal_keys_b64}"
-  local tmp; tmp="$(mktemp /tmp/opencode/unseal-XXXXXX.json)"
+  local tmp; tmp="$(mktemp "${TMPDIR:-/tmp}/unseal-XXXXXX.json")"
   chmod 600 "$tmp"
   python3 -c 'import json,sys
 d = json.load(open(sys.argv[1]))
@@ -284,7 +284,7 @@ check "el rekey pide las llaves VIEJAS (threshold actual)" test "$req_old" = "$t
 
 rekey_step() {  # paso con una share VIEJA
   local idx="$1" tmp out
-  tmp="$(mktemp /tmp/opencode/rekey-XXXXXX.json)"; chmod 600 "$tmp"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/rekey-XXXXXX.json")"; chmod 600 "$tmp"
   python3 -c 'import json,sys
 d = json.load(open(sys.argv[1]))
 print(json.dumps({"key": d["unseal_keys_b64"][int(sys.argv[2])], "nonce": sys.argv[3]}))' \
@@ -331,7 +331,7 @@ ok "init.json actualizado con las 5 llaves nuevas (root token se conserva)"
 VAULT_ADDR="$CORE_ADDR" VAULT_TOKEN="$TOK" "$BIN" operator seal >/dev/null
 old_err=""
 for i in 0 1 2; do
-  tmp="$(mktemp /tmp/opencode/oldkey-XXXXXX.json)"; chmod 600 "$tmp"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/oldkey-XXXXXX.json")"; chmod 600 "$tmp"
   python3 -c 'import json,sys
 d = json.load(open(sys.argv[1]))
 print(json.dumps({"key": d["unseal_keys_b64"][int(sys.argv[2])]}))' \

@@ -25,7 +25,7 @@ WORKFLOW="$WORK_DIR/.gitea/workflows/ci.yml"
 RUNTIME_ENV="/home/devops/devops-taskflow-tools/gitea-runtime/gitea.env"
 REPO_NAME="taskflow-cicd-10-ci"
 RUN_GITEA_LIVE="${RUN_GITEA_LIVE:-0}"
-VENV="${VENV_DIR:-/tmp/opencode/venv-lab10-ci}"
+VENV="${VENV_DIR:-${TMPDIR:-/tmp}/venv-lab10-ci}"
 TOOLS_DIR="/home/devops/devops-taskflow-tools"
 # kubectl/helm/actionlint viven en el directorio de herramientas del curso, que
 # no está en el PATH de una shell no interactiva (systemd, CI, cron).

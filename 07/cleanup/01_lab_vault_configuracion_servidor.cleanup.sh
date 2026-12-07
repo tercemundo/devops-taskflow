@@ -9,7 +9,7 @@
 #      token), logs y el binario
 #
 # Sin el token únicamente DETIENE el proceso y avisa. El binario de Vault queda
-# cacheado en /tmp/opencode/vault-cache (verificado por SHA256) para no
+# cacheado en ${TMPDIR:-/tmp}/vault-cache (verificado por SHA256) para no
 # re-descargar 178 MB en cada corrida.
 #
 # NO toca el cluster, Docker ni el módulo de laboratorios de otros módulos.
@@ -88,4 +88,4 @@ fi
 echo
 echo "OK: limpieza completada."
 echo "NO se tocó el cluster, Docker, ni otros laboratorios."
-echo "Caché del binario (reutilizable): /tmp/opencode/vault-cache"
+echo "Caché del binario (reutilizable): ${TMPDIR:-/tmp}/vault-cache"

@@ -79,7 +79,7 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 k = d.get("keys_base64") or d.get("unseal_keys_b64")
 print(k[0])' "$WORK_DIR/state/vault-init.json")"
-  tmp="$(mktemp /tmp/opencode/unseal-XXXXXX.json)"; chmod 600 "$tmp"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/unseal-XXXXXX.json")"; chmod 600 "$tmp"
   python3 -c 'import json,sys;print(json.dumps({"key":sys.argv[1]}))' "$uvk" > "$tmp"
   curl -s -X PUT -H 'Content-Type: application/json' \
     --data @"$tmp" "$PF_URL/v1/sys/unseal" -o /dev/null

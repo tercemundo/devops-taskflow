@@ -45,7 +45,7 @@ teardown
 pgrep -f "vault server -config=$WORK" >/dev/null && bad 'server previo vivo' || echo 'OK: sin servers previos'
 
 echo '##### 1. Generar escenario, luego cleanup SIN token: detiene pero NO borra #####'
-bash "$G" > /tmp/opencode/lab09-02-gen.log 2>&1
+bash "$G" > ${TMPDIR:-/tmp}/lab09-02-gen.log 2>&1
 [[ -d "$WORK" ]] && echo 'OK: escenario generado' || bad 'el generador no creó el escenario'
 pgrep -f "vault server -config=$WORK" >/dev/null && echo 'OK: core arriba' || bad 'el core no quedó vivo'
 
@@ -61,10 +61,10 @@ echo '##### 3. CLEANUP idempotente #####'
 VAULT_CLEANUP_CONFIRM=$TOKEN bash "$C" | tail -3
 
 echo '##### 4. RESPUESTAS desde cero (ciclo frío) #####'
-bash "$A" > /tmp/opencode/lab09-02-cold.log 2>&1
+bash "$A" > ${TMPDIR:-/tmp}/lab09-02-cold.log 2>&1
 rc=$?
-nf=$(grep -c 'FALLA:' /tmp/opencode/lab09-02-cold.log || true)
-grep -q 'TODAS LAS VERIFICACIONES' /tmp/opencode/lab09-02-cold.log && echo 'OK: cold pasó' || bad "cold no terminó bien (exit=$rc)"
+nf=$(grep -c 'FALLA:' ${TMPDIR:-/tmp}/lab09-02-cold.log || true)
+grep -q 'TODAS LAS VERIFICACIONES' ${TMPDIR:-/tmp}/lab09-02-cold.log && echo 'OK: cold pasó' || bad "cold no terminó bien (exit=$rc)"
 [[ "$nf" == 0 ]] && echo "OK: 0 FALLA real (exit=$rc)" || bad "$nf FALLA en cold"
 
 echo '##### 5. GUARDA marca ajena #####'
@@ -81,16 +81,16 @@ fi
 rm -rf -- "$WORK"
 
 echo '##### 6. RESPUESTAS recrean tras la guarda #####'
-bash "$A" > /tmp/opencode/lab09-02-final.log 2>&1
+bash "$A" > ${TMPDIR:-/tmp}/lab09-02-final.log 2>&1
 rc=$?
-nf=$(grep -c 'FALLA:' /tmp/opencode/lab09-02-final.log || true)
-grep -q 'TODAS LAS VERIFICACIONES' /tmp/opencode/lab09-02-final.log && echo 'OK: rerun pasó' || bad "rerun no terminó bien (exit=$rc)"
+nf=$(grep -c 'FALLA:' ${TMPDIR:-/tmp}/lab09-02-final.log || true)
+grep -q 'TODAS LAS VERIFICACIONES' ${TMPDIR:-/tmp}/lab09-02-final.log && echo 'OK: rerun pasó' || bad "rerun no terminó bien (exit=$rc)"
 [[ "$nf" == 0 ]] && echo "OK: 0 FALLA real (exit=$rc)" || bad "$nf FALLA en rerun"
 
 echo '##### 7. Pid de otro lab no se mata #####'
 # Se respalda el core.pid REAL: el paso 8 tiene que poder detener el core de
 # verdad, y acá se pisa el pidfile con el de un proceso ajeno para la prueba.
-REAL_PID_FILE="$(mktemp /tmp/opencode/corepid-XXXXXX)"
+REAL_PID_FILE="$(mktemp "${TMPDIR:-/tmp}/corepid-XXXXXX")"
 cp -f -- "$WORK/core.pid" "$REAL_PID_FILE" 2>/dev/null || : 
 sleep 600 > /dev/null 2>&1 &
 SPY=$!

@@ -221,7 +221,7 @@ EOF
 # es re-ejecutable; una corrida anterior deja commits de prueba en el repo).
 reset_repo_to_base() {
   [[ "$GITOPS_SKIP_GIT_PUSH" == "1" ]] && return 0
-  local dir; dir="$(mktemp -d /tmp/opencode/ks-reset-XXXXXX)"
+  local dir; dir="$(mktemp -d "${TMPDIR:-/tmp}/ks-reset-XXXXXX")"
   git clone -q "http://$GITEA_USER:$GITEA_TOKEN@localhost:3000/$GITEA_USER/$REPO_NAME.git" "$dir" 2>/dev/null \
     || { rm -rf -- "$dir"; return 1; }
   find "$dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
@@ -301,7 +301,7 @@ step "Paso 5 — cambio bueno en Git: prod sube a 3 réplicas"
 # ---------------------------------------------------------------------------
 git_push_change() {  # git_push_change <mensaje> <función python que edita el archivo>
   local msg="$1" editor="$2" dir
-  dir="$(mktemp -d /tmp/opencode/ks-change-XXXXXX)"
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/ks-change-XXXXXX")"
   git clone -q "http://$GITEA_USER:$GITEA_TOKEN@localhost:3000/$GITEA_USER/$REPO_NAME.git" "$dir" 2>/dev/null \
     || { rm -rf -- "$dir"; return 1; }
   ( cd "$dir" && $editor ) || { rm -rf -- "$dir"; return 1; }
@@ -383,7 +383,7 @@ PY
   step "Paso 7 — ROLLBACK por Git (git revert)"
   # -------------------------------------------------------------------------
   revert_ok=0
-  dir="$(mktemp -d /tmp/opencode/ks-revert-XXXXXX)"
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/ks-revert-XXXXXX")"
   if git clone -q "http://$GITEA_USER:$GITEA_TOKEN@localhost:3000/$GITEA_USER/$REPO_NAME.git" "$dir" 2>/dev/null; then
     (
       cd "$dir"

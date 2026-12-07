@@ -72,7 +72,7 @@ cd "$WORK_DIR"
 step "Preparar el binario de Vault v$VAULT_VERSION"
 ZIP="vault_${VAULT_VERSION}_linux_amd64.zip"
 URL="https://releases.hashicorp.com/vault/${VAULT_VERSION}/${ZIP}"
-CACHE="/tmp/opencode/vault-cache"
+CACHE="${TMPDIR:-/tmp}/vault-cache"
 mkdir -p "$CACHE" "$CACHE/keys"
 
 if [[ -x "$BIN_DIR/vault" ]] && "$BIN_DIR/vault" version 2>/dev/null | grep -q "v$VAULT_VERSION"; then

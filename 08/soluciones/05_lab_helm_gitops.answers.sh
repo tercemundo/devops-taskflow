@@ -60,10 +60,10 @@ step "Paso 0 — escenario"
 ok "escenario y marca de propiedad"
 
 step "Paso 1 — helm lint"
-if helm lint "$CH" >/tmp/opencode/lab10-lint.txt 2>&1; then
+if helm lint "$CH" >${TMPDIR:-/tmp}/lab10-lint.txt 2>&1; then
   ok "el chart pasa helm lint"
 else
-  cat /tmp/opencode/lab10-lint.txt; check "helm lint" false
+  cat ${TMPDIR:-/tmp}/lab10-lint.txt; check "helm lint" false
 fi
 
 step "Paso 2 — renderizado: objetos esperados"

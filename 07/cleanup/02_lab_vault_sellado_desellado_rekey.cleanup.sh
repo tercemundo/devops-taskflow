@@ -89,4 +89,4 @@ fi
 echo
 echo "OK: limpieza completada."
 echo "NO se tocó el cluster, Docker, ni otros laboratorios."
-echo "Caché del binario (reutilizable): /tmp/opencode/vault-cache"
+echo "Caché del binario (reutilizable): ${TMPDIR:-/tmp}/vault-cache"

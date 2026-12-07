@@ -60,7 +60,7 @@ set_desired_version() {
   token="$(grep '^GITEA_TOKEN=' "$GITEA_ENV" | cut -d= -f2-)"
   user="$(grep '^GITEA_ADMIN_USER=' "$GITEA_ENV" | cut -d= -f2- || echo taskflow)"
   user="${user:-taskflow}"
-  dir="$(mktemp -d /tmp/opencode/gitops-reset-XXXXXX)"
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/gitops-reset-XXXXXX")"
   git clone -q "http://$user:$token@localhost:3000/$user/$REPO_NAME.git" "$dir" 2>/dev/null || {
     rm -rf -- "$dir"; return 1; }
   python3 - "$dir/manifests/configmap.yaml" "$ver" <<'PY'

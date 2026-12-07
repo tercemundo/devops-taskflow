@@ -39,7 +39,8 @@ desellar, (3) cómo consumir Vault desde Kubernetes con External Secrets.
 
 - Labs 01 y 02: `curl`, `unzip`, `sha256sum`, `python3`. El binario de Vault
   se descarga de `releases.hashicorp.com` y se verifica contra el SHA256
-  publicado; queda cacheado en `/tmp/opencode/vault-cache` para no re-descargar.
+  publicado; queda cacheado en el directorio temporal del sistema (`$TMPDIR`,
+  o `/tmp` si no está definido) bajo `vault-cache`, para no re-descargar.
 - Lab 03: `kubectl`, `helm`, `curl`, `python3` y el cluster k3d del
   entorno (`KUBECONFIG` apuntando al cluster). Instala charts pinneados
   (`hashicorp/vault` 0.35.0, `external-secrets/external-secrets` 2.15.0) en
