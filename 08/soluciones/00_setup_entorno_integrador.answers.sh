@@ -20,7 +20,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SETUP="$HERE/../scripts/00_setup_entorno_integrador.sh"
 TOOLS_DIR="/home/devops/devops-taskflow-tools"
 REGISTRY="127.0.0.1:5000"
-REGISTRY_CONTAINER="taskflow-cicd-registry"
+REGISTRY_CONTAINER="taskflow-cicd-registry"   # nombre preferido; si no, se busca
+REGISTRY_PORT="5000"
 CLUSTER="tf-lab"
 K3D_NET="k3d-$CLUSTER"
 
@@ -71,9 +72,17 @@ if docker network inspect "$K3D_NET" >/dev/null 2>&1; then
        | grep -qw "$REGISTRY_CONTAINER"; then
     ok "registry en la red $K3D_NET"
   else
-    warn "registry fuera de la red $K3D_NET: se conecta (aditivo, no recrea)"
-    docker network connect "$K3D_NET" "$REGISTRY_CONTAINER" \
-      && ok "registry conectado a $K3D_NET" || check "conectar registry" false
+    # Puede llamarse distinto según cómo se levantó: se busca por puerto.
+    real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
+            | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
+    if [[ -n "$real" ]]; then
+      REGISTRY_CONTAINER="$real"
+      warn "registry ($real) fuera de la red $K3D_NET: se conecta (aditivo, no recrea)"
+      docker network connect "$K3D_NET" "$REGISTRY_CONTAINER" \
+        && ok "registry conectado a $K3D_NET" || check "conectar registry" false
+    else
+      check "hay un contenedor publicando el puerto $REGISTRY_PORT" false
+    fi
   fi
 else
   check "existe la red $K3D_NET" false
@@ -81,15 +90,15 @@ fi
 
 step "Paso 5 — certs.d HTTP en cada nodo"
 for node in $(docker ps --filter "name=k3d-$CLUSTER-" --format '{{.Names}}' | grep -v serverlb); do
-  if docker exec "$node" sh -c 'test -f "/var/lib/rancher/k3s/agent/etc/containerd/certs.d/taskflow-cicd-registry:5000/hosts.toml"' 2>/dev/null; then
+  if docker exec "$node" sh -c "test -f '/var/lib/rancher/k3s/agent/etc/containerd/certs.d/$REGISTRY_CONTAINER:$REGISTRY_PORT/hosts.toml'" 2>/dev/null; then
     ok "$node tiene certs.d"
   else
     warn "$node sin certs.d: se configura"
-    docker exec "$node" sh -c '
-      d="/var/lib/rancher/k3s/agent/etc/containerd/certs.d/taskflow-cicd-registry:5000"
-      mkdir -p "$d"
-      printf "server = \"http://taskflow-cicd-registry:5000\"\n\n[host.\"http://taskflow-cicd-registry:5000\"]\n  capabilities = [\"pull\", \"resolve\", \"push\"]\n" > "$d/hosts.toml"
-    ' 2>/dev/null && ok "$node configurado" || check "certs.d en $node" false
+    docker exec "$node" sh -c "
+      d='/var/lib/rancher/k3s/agent/etc/containerd/certs.d/$REGISTRY_CONTAINER:$REGISTRY_PORT'
+      mkdir -p \"\$d\"
+      printf 'server = \"http://$REGISTRY_CONTAINER:$REGISTRY_PORT\"\n\n[host.\"http://$REGISTRY_CONTAINER:$REGISTRY_PORT\"]\n  capabilities = [\"pull\", \"resolve\", \"push\"]\n' > \"\$d/hosts.toml\"
+    " 2>/dev/null && ok "$node configurado" || check "certs.d en $node" false
   fi
 done
 
@@ -97,7 +106,7 @@ step "Paso 6 — pull REAL desde un nodo"
 # Se usa una imagen del lab 02 si existe; si no, se avisa (no es fallo del lab 00).
 if curl -s -m 3 "http://$REGISTRY/v2/taskflow-api/tags/list" | grep '1\.0\.0' >/dev/null; then
   if docker exec "k3d-$CLUSTER-server-0" \
-       crictl pull "taskflow-cicd-registry:5000/taskflow-api:1.0.0" >/dev/null 2>&1; then
+       crictl pull "$REGISTRY_CONTAINER:$REGISTRY_PORT/taskflow-api:1.0.0" >/dev/null 2>&1; then
     ok "containerd bajó taskflow-api:1.0.0 del registry"
   else
     check "pull real desde el nodo" false

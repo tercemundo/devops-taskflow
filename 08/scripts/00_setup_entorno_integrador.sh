@@ -19,7 +19,8 @@ set -euo pipefail
 TOOLS_DIR="/home/devops/devops-taskflow-tools"
 REPO="/home/devops/devops-taskflow"
 REGISTRY="127.0.0.1:5000"
-REGISTRY_CONTAINER="taskflow-cicd-registry"
+REGISTRY_PORT="5000"
+REGISTRY_CONTAINER="taskflow-cicd-registry"   # nombre preferido; si no, se busca
 CLUSTER="tf-lab"
 NS="taskflow-app"
 
@@ -61,20 +62,33 @@ step "Hacer alcanzable el registry desde los nodos del clúster"
 # Sin el paso 2, containerd intenta HTTPS contra un registry HTTP y el pull
 # falla con "server gave HTTP response to HTTPS client".
 if docker network inspect "k3d-$CLUSTER" >/dev/null 2>&1; then
+  # El registry puede llamarse distinto según cómo se levantó (el stack del
+  # módulo 04 lo crea como taskflow-cicd-registry, pero puede ser tf-lab-registry
+  # de una corrida anterior). Se busca por lo que importa: qué contenedor
+  # publica el puerto del registry. Si se fija el nombre de antemano, el lab
+  # falla en una máquina perfectamente válida.
   if ! docker network inspect "k3d-$CLUSTER" --format '{{range .Containers}}{{.Name}} {{end}}' \
        | grep -qw "$REGISTRY_CONTAINER"; then
-    docker network connect "k3d-$CLUSTER" "$REGISTRY_CONTAINER"
-    echo "  registry conectado a la red k3d-$CLUSTER"
+    real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
+            | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
+    if [[ -n "$real" ]]; then
+      docker network connect "k3d-$CLUSTER" "$real"
+      REGISTRY_CONTAINER="$real"
+      echo "  registry ($real) conectado a la red k3d-$CLUSTER"
+    else
+      echo "  AVISO: no se encontró el contenedor del registry en el puerto $REGISTRY_PORT;" >&2
+      echo "         los nodos no podrán bajar imágenes (¿registry fuera de Docker?)" >&2
+    fi
   else
     echo "  registry ya estaba en la red k3d-$CLUSTER"
   fi
 
   for node in $(docker ps --filter "name=k3d-$CLUSTER-" --format '{{.Names}}' | grep -v serverlb); do
-    docker exec "$node" sh -c '
-      d="/var/lib/rancher/k3s/agent/etc/containerd/certs.d/taskflow-cicd-registry:5000"
-      mkdir -p "$d"
-      printf "server = \"http://taskflow-cicd-registry:5000\"\n\n[host.\"http://taskflow-cicd-registry:5000\"]\n  capabilities = [\"pull\", \"resolve\", \"push\"]\n" > "$d/hosts.toml"
-    ' 2>/dev/null && echo "  certs.d configurado en $node"
+    docker exec "$node" sh -c "
+      d='/var/lib/rancher/k3s/agent/etc/containerd/certs.d/$REGISTRY_CONTAINER:$REGISTRY_PORT'
+      mkdir -p \"\$d\"
+      printf 'server = \"http://$REGISTRY_CONTAINER:$REGISTRY_PORT\"\n\n[host.\"http://$REGISTRY_CONTAINER:$REGISTRY_PORT\"]\n  capabilities = [\"pull\", \"resolve\", \"push\"]\n' > \"\$d/hosts.toml\"
+    " 2>/dev/null && echo "  certs.d configurado en $node"
   done
 else
   echo "  AVISO: no se encontró la red k3d-$CLUSTER; se omite (¿cluster con otro nombre?)"
