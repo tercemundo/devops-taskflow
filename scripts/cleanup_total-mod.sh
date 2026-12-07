@@ -114,32 +114,33 @@ fi
 # final: si algo desapareció, fue un cleanup demasiado agresivo.
 PROTEGIDOS=()
 foto_infra() {
-  local ns
+  local ns r n
   command -v kubectl >/dev/null 2>&1 || return 0
   kubectl cluster-info >/dev/null 2>&1 || return 0
   for ns in kube-system monitoring; do
     kubectl get ns "$ns" >/dev/null 2>&1 && PROTEGIDOS+=("ns/$ns")
   done
   # Traefik y el stack de observabilidad: se miran por release, no por pod.
+  # `helm list -A` imprime NAME en $1 y NAMESPACE en $2.
   command -v helm >/dev/null 2>&1 || return 0
-  local r n
-  while read -r r n; do
-    [[ -n "$r" ]] && PROTEGIDOS+=("release/$n")
-  done < <(helm list -A 2>/dev/null | awk 'NR>1 && ($1=="traefik" || $1=="monitoring" || $1=="kube-prometheus-stack"){print $2, $1}')
+  while read -r n r; do
+    [[ -n "$n" ]] && PROTEGIDOS+=("release/$r/$n")
+  done < <(helm list -A 2>/dev/null | awk 'NR>1 && ($1=="traefik" || $1=="monitoring" || $1=="kube-prometheus-stack"){print $1, $2}')
   return 0
 }
 
 infra_rota() {
-  local item ns r
+  local item ns r n
   for item in "${PROTEGIDOS[@]}"; do
     case "$item" in
       ns/*)
         ns="${item#ns/}"
         kubectl get ns "$ns" >/dev/null 2>&1 || echo "desapareció el namespace $ns"
         ;;
-      release/*)
-        r="${item#release/}"
-        helm status "$r" -A >/dev/null 2>&1 || echo "desapareció el release $r"
+      release/*/*)
+        # release/<namespace>/<nombre>: helm status necesita el namespace.
+        r="${item#release/}"; n="${r#*/}"; r="${r%%/*}"
+        helm status "$n" -n "$r" >/dev/null 2>&1 || echo "desapareció el release $n (en $r)"
         ;;
     esac
   done
