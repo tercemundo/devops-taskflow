@@ -67,6 +67,12 @@ kubectl cluster-info >/dev/null 2>&1 || die "el cluster no responde"
 cd "$WORK_DIR"
 ok "escenario y toolchain listos"
 
+# Línea base: el paso 8 comprueba que este lab no toque los releases ajenos.
+# El número no se puede fijar (depende de qué stacks tenga la máquina: el
+# módulo 09 instala los suyos en "monitoring").
+MONITORING_ANTES="$(helm list -n monitoring -q 2>/dev/null | wc -l)"
+ok "línea base: $MONITORING_ANTES releases en monitoring"
+
 # ---------------------------------------------------------------------------
 step "Paso 1 — Kustomize: base y overlays se renderizan distinto"
 # ---------------------------------------------------------------------------
@@ -423,8 +429,8 @@ fi
 # ---------------------------------------------------------------------------
 step "Paso 8 — aislamiento y guardas"
 # ---------------------------------------------------------------------------
-check "monitoring sigue intacto (3 releases)" \
-  bash -c 'test "$(helm list -n monitoring -q 2>/dev/null | wc -l)" -ge 3'
+check "monitoring conserva sus releases (no se tocó)" \
+  bash -c 'test "$(helm list -n monitoring -q 2>/dev/null | wc -l)" -ge "$1"' _ "$MONITORING_ANTES"
 check "el stack de Gitea sigue respondiendo" \
   bash -c 'test "$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/v1/version)" = "200"'
 check "las Applications del lab no gestionan monitoring" \
