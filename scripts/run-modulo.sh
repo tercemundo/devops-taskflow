@@ -6,16 +6,25 @@
 #   bash scripts/run-modulo.sh 05            # todos los labs del módulo
 #   bash scripts/run-modulo.sh 05 03 07      # sólo esos labs
 #   bash scripts/run-modulo.sh 05 --no-clean # sin limpiar el módulo antes
+#   bash scripts/run-modulo.sh 08 --seq      # acumulativo: limpia una vez
+#   bash scripts/run-modulo.sh 08 --keep     # deja el módulo montado al salir
 #
-# Para cada lab: limpia el módulo, genera el escenario, corre las respuestas
-# y cuenta las verificaciones. La limpieza previa de TODO el módulo (no sólo
-# del lab) es lo que garantiza el aislamiento: varios labs comparten puertos
-# (los dos Vault del 07 usan el 8200) o namespaces, y un resto del lab
-# anterior hace fallar al siguiente por una razón que no tiene que ver con
-# el ejercicio.
+# Para cada lab: genera el escenario, corre las respuestas y cuenta las
+# verificaciones. La limpieza se hace AL PRINCIPIO y AL FINAL del módulo, no
+# entre labs: los ejercicios son acumulativos (el 04 del 08 publica el Ingress
+# del stack que desplegó el 03) y limpiar en el medio rompe esa cadena.
+# Los módulos acumulativos (06, 08) corren así por defecto.
 #
 # Corré esto desde la raíz del repo. Es el mismo lazo que usa la validación
 # del curso, así que un verde acá es un verde de verdad.
+#
+# OJO con la diferencia entre los dos tipos de módulo:
+#   - Independientes (01-05, 07, 09): cada lab se limpia antes de correr,
+#     porque comparten puertos o namespaces (los dos Vault del 07 usan el
+#     8200) y un resto del anterior ensucia al siguiente.
+#   - Acumulativos (06, 08): los labs se encadenan a propósito y se corren en
+#     secuencia. Para limpiar el módulo entero, después, está
+#     scripts/cleanup_total-mod.sh.
 # ============================================================================
 set -uo pipefail
 
@@ -36,10 +45,16 @@ shift
 }
 
 LIMPIAR=1
+SEQ=0
+NO_SEQ=0
+NO_CLEAN_FINAL=0
 SOLO=()
 for arg in "$@"; do
   case "$arg" in
     --no-clean) LIMPIAR=0 ;;
+    --keep) NO_CLEAN_FINAL=1 ;;
+    --seq) SEQ=1 ;;
+    --no-seq) NO_SEQ=1 ;;
     *) SOLO+=("$arg") ;;
   esac
 done
@@ -58,6 +73,22 @@ for dir in /usr/local/bin "$HOME/devops-taskflow-tools/bin" "$HOME/.local/bin"; 
   [[ -d "$dir" ]] && case ":$PATH:" in *":$dir:"*) ;; *) PATH="$dir:$PATH" ;; esac
 done
 export PATH
+
+# Módulos donde los labs se construyen uno sobre otro: el 06 (el 05 reutiliza
+# el ArgoCD del 04) y el 08 (el 04 publica el Ingress del stack que desplegó
+# el 03, y el 05 lo empaqueta en Helm). En estos, limpiar entre un lab y otro
+# destruye justo lo que el siguiente necesita.
+MODULOS_ACUMULATIVOS="06 08"
+
+es_acumulativo() {
+  local m="${1#0}"; m="0$m"
+  case " $MODULOS_ACUMULATIVOS " in *" $m "*) return 0 ;; esac
+  return 1
+}
+
+# Por defecto, los módulos acumulativos corren en secuencia; --no-seq lo
+# desactiva (útil para depurar un lab suelto).
+[[ "$SEQ" == "0" && "$NO_SEQ" == "0" ]] && es_acumulativo "$MOD" && SEQ=1
 
 limpiar_modulo() {
   local c
@@ -84,8 +115,9 @@ limpiar_uno() {
   fi
 }
 
-ok=0; fallos=0; total=0
+ok=0; fallos=0; total=0; primer_lab=1
 echo "=== módulo $MOD ==="
+[[ "$SEQ" == "1" ]] && echo "  (modo secuencial: los labs se encadenan, se limpia una vez al inicio)"
 
 for s in "$MOD"/scripts/*.sh; do
   [[ -f "$s" ]] || continue
@@ -103,8 +135,18 @@ for s in "$MOD"/scripts/*.sh; do
     [[ "$elegido" == "1" ]] || continue
   fi
 
-  [[ "$LIMPIAR" == "1" ]] && limpiar_modulo
-  limpiar_uno "$MOD/cleanup/$lab.cleanup.sh"
+  # En modo secuencial (--seq) los labs se encadenan: el módulo se limpia una
+  # sola vez, al principio, y cada lab construye sobre el anterior. Lo usan
+  # los módulos acumulativos, como el 08 (03 despliega, 04 publica el Ingress,
+  # 05 lo empaqueta en Helm): limpiar antes de cada uno destruye justo lo que
+  # el anterior dejó listo.
+  if [[ "$SEQ" == "1" ]]; then
+    [[ "$primer_lab" == "1" ]] && { limpiar_modulo; primer_lab=0; }
+    limpiar_uno "$MOD/cleanup/$lab.cleanup.sh"
+  else
+    [[ "$LIMPIAR" == "1" ]] && limpiar_modulo
+    limpiar_uno "$MOD/cleanup/$lab.cleanup.sh"
+  fi
 
   log="$(mktemp "${TMPDIR:-/tmp}/run-modulo-XXXXXX")"
   bash "$s" >/dev/null 2>&1
@@ -125,4 +167,16 @@ for s in "$MOD"/scripts/*.sh; do
 done
 
 echo "=== $MOD: $ok labs ok, $fallos fallos, $total verificaciones ==="
+
+# La limpieza va AL FINAL, no entre labs: los ejercicios de un módulo se
+# apoyan en lo que dejó el anterior. Si se limpiara entre uno y otro, el
+# siguiente arrancaría sin la base que espera. Después de validar el módulo
+# completo sí se desarma todo, para dejar la máquina lista para el próximo.
+if [[ "$LIMPIAR" == "1" && "$NO_CLEAN_FINAL" != "1" ]]; then
+  echo
+  echo "--- limpieza final del módulo $MOD ---"
+  limpiar_modulo
+  echo "--- módulo $MOD limpio ---"
+fi
+
 [[ "$fallos" -eq 0 ]]

@@ -25,7 +25,7 @@ REPO="/home/devops/devops-taskflow"
 TOOLS_DIR="/home/devops/devops-taskflow-tools"
 NS="${NS:-taskflow-app}"
 TAG="${TAG:-$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo manual)}"
-PORT="${PORT:-18090}"
+PORT="${PORT:-$(free_port 18100 18200)}"
 
 export PATH="$TOOLS_DIR/bin:$PATH"
 export KUBECONFIG="${KUBECONFIG:-$TOOLS_DIR/kubeconfig}"
@@ -40,6 +40,19 @@ command -v curl >/dev/null 2>&1 || die "falta curl"
 
 fail=0
 check() { local d="$1"; shift; if "$@"; then ok "$d"; else printf '    \033[31mFALLA:\033[0m %s\n' "$d"; fail=1; fi; }
+
+# Puerto libre para el port-forward. Los labs comparten máquina y un puerto
+# fijo puede estar tomado por un resto de otro lab: el port-forward moriría en
+# silencio y el curl de espera respondería contra el servidor ajeno.
+free_port() {
+  local p
+  for p in $(seq "${1:-18100}" "${2:-18200}"); do
+    if ! (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+      echo "$p"; return 0
+    fi
+  done
+  return 1
+}
 
 step "Paso 0 — escenario y clúster"
 [[ -d "$WORK_DIR" && ! -L "$WORK_DIR" ]] || { echo "  regenerando escenario"; bash "$SETUP" >/dev/null; }
@@ -117,13 +130,20 @@ step "Paso 8 — flujo real por port-forward"
 kubectl -n "$NS" port-forward svc/frontend "$PORT:8080" >/dev/null 2>&1 &
 PF=$!
 trap 'kill "$PF" 2>/dev/null || true' EXIT
+# Que el puerto responda no alcanza: si el port-forward murió (puerto tomado),
+# quien responde es el servidor ajeno y los checks mienten. Se exige que el
+# proceso siga vivo.
 pf_ok=0
 for _ in $(seq 1 60); do
+  if ! kill -0 "$PF" 2>/dev/null; then
+    break
+  fi
   curl -sf -m 1 "http://127.0.0.1:$PORT/" >/dev/null 2>&1 && { pf_ok=1; break; }
   sleep 0.25
 done
+[[ "$pf_ok" == "1" ]] || kill "$PF" 2>/dev/null || true
 if [[ "$pf_ok" != "1" ]]; then
-  check "port-forward al frontend" false
+  check "port-forward al frontend (¿puerto $PORT tomado por otro lab?)" false
 else
   ok "port-forward al frontend establecido"
   spa_code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/")"

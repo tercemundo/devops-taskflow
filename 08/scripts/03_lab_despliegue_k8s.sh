@@ -116,15 +116,36 @@ TOOLS_DIR="${TOOLS_DIR:-/home/devops/devops-taskflow-tools}"
 export PATH="$TOOLS_DIR/bin:$PATH"
 export KUBECONFIG="${KUBECONFIG:-$TOOLS_DIR/kubeconfig}"
 NS="${NS:-taskflow-app}"
-PORT="${PORT:-18080}"
+
+# Puerto libre para el port-forward. Los labs comparten máquina y un puerto
+# fijo puede estar tomado por un resto de otro lab: el port-forward moriría en
+# silencio y el curl de espera respondería contra el servidor ajeno.
+free_port() {
+  local p
+  for p in $(seq "${1:-18100}" "${2:-18200}"); do
+    if ! (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+      echo "$p"; return 0
+    fi
+  done
+  return 1
+}
+
+PORT="${PORT:-$(free_port 18100 18200)}"
 
 kubectl -n "$NS" port-forward svc/frontend $PORT:8080 >/dev/null 2>&1 &
 PF=$!
 trap 'kill "$PF" 2>/dev/null || true' EXIT
+# Si el port-forward murió (puerto tomado) no se sigue: respondería otro
+# servidor y el smoke daría un falso positivo.
 for _ in $(seq 1 40); do
+  kill -0 "$PF" 2>/dev/null || break
   curl -sf -m 1 "http://127.0.0.1:$PORT/" >/dev/null 2>&1 && break
   sleep 0.25
 done
+if ! kill -0 "$PF" 2>/dev/null; then
+  echo "ERROR: el port-forward al puerto $PORT murió (¿lo ocupa otro lab?)" >&2
+  exit 1
+fi
 
 echo "- SPA:      $(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/")"
 echo "- crear:    $(curl -s -X POST -H 'Content-Type: application/json' \
