@@ -129,6 +129,17 @@ Todos los módulos (`01` a `09`) agrupan todo lo suyo en una sola carpeta:
 01/desafios/desafioN.pdf                  el desafío para entregar: consigna + solución
 ```
 
+En `scripts/` viven las herramientas del curso:
+
+```
+scripts/setup-debian.sh          instala la toolchain y crea el clúster
+scripts/run-modulo.sh            corre y valida todos los labs de un módulo
+scripts/cleanup_total-mod.sh     desarma un módulo entero (o el curso)
+scripts/record-lab.sh            graba los .cast de ascii-cinema
+scripts/gen-desafios-modulo.sh   genera los PDF de desafíos
+scripts/clean-img.sh             borra imágenes por módulo
+```
+
 Los PDF de `desafios/` se regeneran desde el propio repo:
 
 ```bash
@@ -151,8 +162,37 @@ bash 03/soluciones/01_lab_pods_deployments_estrategias.answers.sh
 ~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play \
   03/soluciones/01_lab_pods_deployments_estrategias.cast
 
-# 5. limpiar
+# 5. limpiar ese lab
 bash 03/cleanup/01_lab_pods_deployments_estrategias.cleanup.sh
+```
+
+### Limpiar un módulo entero
+
+Los ejercicios de un módulo se apoyan unos en otros: en el `08`, el lab 03
+despliega el stack, el 04 le publica el Ingress y el 05 lo empaqueta en Helm.
+Por eso el cleanup de un lab suelto no alcanza cuando terminaste de practicar
+— tenés que desarmar la cadena completa, y en orden inverso:
+
+```bash
+bash scripts/cleanup_total-mod.sh --dry-run        # ver qué se borraría
+bash scripts/cleanup_total-mod.sh 08 --si          # limpiar el módulo 08
+bash scripts/cleanup_total-mod.sh 06 07 --si       # varios módulos
+bash scripts/cleanup_total-mod.sh --todo --si      # todos, de 01 a 09
+```
+
+Respeta la confirmación que pide cada cleanup (no inventa tokens: la lee del
+propio mensaje del cleanup) y al final verifica que no se haya llevado puesta
+la infraestructura compartida: clúster `k3d`, `kube-system`, `monitoring` y
+Traefik. **Nunca** borra el clúster, el registry ni las imágenes ya subidas.
+El stack de Gitea sólo se borra con `--with-gitea`, y avisa que los labs de
+`04` y `08` dejan de funcionar hasta levantarlo de nuevo.
+
+Para correr un módulo completo y validarlo:
+
+```bash
+bash scripts/run-modulo.sh 08       # 06 y 08 corren en secuencia, por defecto
+bash scripts/run-modulo.sh 03       # el resto, lab por lab con limpieza previa
+bash scripts/run-modulo.sh 08 --keep  # deja el módulo montado al terminar
 ```
 
 ---
@@ -195,12 +235,32 @@ está en [`SETUP.md`](SETUP.md#corre-con-4-gb).
 
 ## Limpieza
 
-Cada lab tiene su cleanup. Para borrar todo el clúster cuando termines:
+**Al terminar de practicar**, desarmá los módulos que usaste. Los ejercicios
+de un módulo se apoyan unos en otros, así que hay que limpiarlos juntos y en
+orden inverso — de eso se encarga `cleanup_total-mod.sh`:
+
+```bash
+bash scripts/cleanup_total-mod.sh --dry-run     # ver qué se borraría
+bash scripts/cleanup_total-mod.sh --todo --si   # todos los módulos
+```
+
+Deja en pie el clúster, Traefik, `monitoring` y el registry, porque los usan
+varios módulos. Si querés además borrar el stack de Gitea:
+
+```bash
+bash scripts/cleanup_total-mod.sh --todo --si --with-gitea
+```
+
+Y sólo si vas a desarmar TODO el entorno del curso:
 
 ```bash
 k3d cluster delete tf-lab
-docker rm -f taskflow-gitea-server taskflow-gitea-runner taskflow-cicd-registry
+docker rm -f taskflow-gitea-server taskflow-gitea-runner
 ```
+
+> El registry (`tf-lab-registry` o `taskflow-cicd-registry`) y sus imágenes no
+> se borran con los cleanups: los labs de `08` las reutilizan. Si querés
+> limpiarlas, `bash scripts/clean-img.sh` las borra por módulo.
 
 Los nombres de clúster y contenedores son los que busca el curso. Si los
 cambiás, los scripts no los encuentran.
@@ -216,9 +276,15 @@ Cerrá sesión y volvé a entrar (el grupo `docker` se aplica al iniciar sesión
 Faltó exportar el kubeconfig. Los scripts lo hacen solos, pero en una terminal
 manual: `export KUBECONFIG=~/devops-taskflow-tools/kubeconfig`
 
-**`ImagePullBackOff` en el módulo 10**
-El registry no está alcanzable desde los nodos. Corré el lab 00 del módulo 10,
-que conecta el registry a la red `k3d-tf-lab` y configura `certs.d`.
+**`ImagePullBackOff` en el módulo 08**
+El registry no está alcanzable desde los nodos. Corré el lab 00 del módulo 08,
+que conecta el registry a la red `k3d-tf-lab`, le pone el alias DNS que usan
+los manifiestos y configura `certs.d`.
+
+**Un lab falla y el anterior había funcionado**
+Los labs de un módulo se encadenan: si limpiaste el módulo entre uno y otro,
+el siguiente se queda sin la base que espera. Corré el módulo completo con
+`bash scripts/run-modulo.sh 08`, que respeta la secuencia.
 
 **Helm falla con `unknown flag: --take-ownership`**
 Tenés Helm 3. El curso necesita Helm 4: `sudo bash scripts/setup-debian.sh` lo
