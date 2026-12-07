@@ -93,12 +93,22 @@ grep -q "\"title\":\"$title\"" <<<"$listed" \
   && ok "GET /api/tasks devuelve la tarea" || check "GET /api/tasks" false
 
 step "Paso 6 — /audit/ enruta al SEGUNDO microservicio (stripPrefix)"
-audit_body="$(curl -s -H "Host: $HOST" "http://127.0.0.1:$PORT/audit/health/live")"
+# Traefik no aplica el Ingress ni el Middleware en el instante en que se
+# crean: tarda uno o dos segundos en recargar su configuración. Si se consulta
+# enseguida, el router todavía no existe y la respuesta es un 404 que parece
+# un error de enrutado cuando sólo es una carrera de arranque. Se reintenta.
+audit_body=""
+for _ in $(seq 1 20); do
+  audit_body="$(curl -s -H "Host: $HOST" "http://127.0.0.1:$PORT/audit/health/live")"
+  grep -q '"ok"' <<<"$audit_body" && break
+  sleep 0.5
+done
 if grep -q '"ok"' <<<"$audit_body"; then
   ok "/audit/health/live responde del audit-worker (stripPrefix funcionó)"
 else
   check "/audit/health/live enruta al audit-worker" false
   echo "       respuesta: $audit_body"
+  echo "       (si es un 404, revisá: kubectl -n $NS get ingress,middleware)"
 fi
 
 step "Paso 7 — un host desconocido NO matchea"
