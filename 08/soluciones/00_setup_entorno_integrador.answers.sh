@@ -68,22 +68,23 @@ fi
 
 step "Paso 4 — el registry es alcanzable desde los nodos"
 if docker network inspect "$K3D_NET" >/dev/null 2>&1; then
-  # Se identifica el contenedor real (puede llamarse distinto del preferido)
-  # y después se mira si ya está en la red: conectarlo dos veces falla con
-  # "already exists in network".
+  # Se identifica el contenedor real: puede llamarse distinto del nombre que
+  # esperan los manifiestos (taskflow-cicd-registry). El alias DNS se pone al
+  # conectar, y Docker no permite agregarlo a un endpoint existente: hay que
+  # reconectar. El puerto del host vive en la red bridge, no se pierde.
   real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
           | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
   if [[ -z "$real" ]]; then
     check "hay un contenedor publicando el puerto $REGISTRY_PORT" false
   else
-    REGISTRY_CONTAINER="$real"
     if docker network inspect "$K3D_NET" --format '{{range .Containers}}{{.Name}} {{end}}' \
          | grep -qw "$real"; then
-      ok "registry ($real) en la red $K3D_NET"
+      docker network disconnect "$K3D_NET" "$real" >/dev/null 2>&1 || true
+    fi
+    if docker network connect --alias "$REGISTRY_CONTAINER" "$K3D_NET" "$real" 2>/dev/null; then
+      ok "registry ($real) en la red $K3D_NET como $REGISTRY_CONTAINER"
     else
-      warn "registry ($real) fuera de la red $K3D_NET: se conecta (aditivo, no recrea)"
-      docker network connect "$K3D_NET" "$real" \
-        && ok "registry conectado a $K3D_NET" || check "conectar registry" false
+      check "conectar registry con alias" false
     fi
   fi
 else
@@ -106,7 +107,7 @@ done
 
 step "Paso 6 — pull REAL desde un nodo"
 # Se usa una imagen del lab 02 si existe; si no, se avisa (no es fallo del lab 00).
-if curl -s -m 3 "http://$REGISTRY/v2/taskflow-api/tags/list" | grep '1\.0\.0' >/dev/null; then
+if curl -s -m 3 "http://$REGISTRY/v2/taskflow-api/tags/list" | grep -q '"1\.0\.0"'; then
   if docker exec "k3d-$CLUSTER-server-0" \
        crictl pull "$REGISTRY_CONTAINER:$REGISTRY_PORT/taskflow-api:1.0.0" >/dev/null 2>&1; then
     ok "containerd bajó taskflow-api:1.0.0 del registry"

@@ -55,35 +55,32 @@ echo "  registry OK: $(curl -s -m 3 "http://$REGISTRY/v2/_catalog")"
 
 step "Hacer alcanzable el registry desde los nodos del clúster"
 # El registry vive fuera del clúster (red de Gitea). Los nodos de k3d están en
-# la red k3d-tf-lab y NO ven el 127.0.0.1:5000 del host. Dos pasos aditivos,
+# la red k3d-tf-lab y NO ven el 127.0.0.1:5000 del host. Tres pasos aditivos,
 # sin recrear el clúster:
-#   1) conectar el contenedor del registry a la red k3d-tf-lab
+#   1) conectar el contenedor del registry a la red k3d-tf-lab, con el alias
+#      DNS que esperan los manifiestos (taskflow-cicd-registry)
 #   2) decirle a containerd que ese host es HTTP (certs.d/hosts.toml)
-# Sin el paso 2, containerd intenta HTTPS contra un registry HTTP y el pull
-# falla con "server gave HTTP response to HTTPS client".
+#   3) comprobar un pull real
+# El alias es lo que hace que `taskflow-cicd-registry:5000` resuelva dentro de
+# la red aunque el contenedor se llame tf-lab-registry.
 if docker network inspect "k3d-$CLUSTER" >/dev/null 2>&1; then
-  # El registry puede llamarse distinto según cómo se levantó (el stack del
-  # módulo 04 lo crea como taskflow-cicd-registry, pero puede ser tf-lab-registry
-  # de una corrida anterior). Se busca por lo que importa: qué contenedor
-  # publica el puerto del registry. Si se fija el nombre de antemano, el lab
-  # falla en una máquina perfectamente válida.
-  # Primero se identifica el contenedor real (puede no llamarse como el
-  # preferido) y RECIÉN DESPUÉS se mira si ya está en la red: conectarlo dos
-  # veces falla con "already exists in network".
+  # Primero se identifica el contenedor real: puede llamarse distinto del
+  # nombre que usan los manifiestos, así que no se puede fijar de antemano.
   real="$(docker ps --format '{{.Names}}\t{{.Ports}}' \
           | awk -v p=":$REGISTRY_PORT->" '$0 ~ p {print $1; exit}')"
   if [[ -z "$real" ]]; then
     echo "  AVISO: no se encontró el contenedor del registry en el puerto $REGISTRY_PORT;" >&2
     echo "         los nodos no podrán bajar imágenes (¿registry fuera de Docker?)" >&2
   else
-    REGISTRY_CONTAINER="$real"
+    # El alias DNS se pone al CONECTAR, y Docker no deja agregar un alias a un
+    # endpoint que ya existe: hay que desconectar y reconectar. El puerto del
+    # host vive en la red bridge por defecto, así que esto no lo afecta.
     if docker network inspect "k3d-$CLUSTER" --format '{{range .Containers}}{{.Name}} {{end}}' \
          | grep -qw "$real"; then
-      echo "  registry ($real) ya estaba en la red k3d-$CLUSTER"
-    else
-      docker network connect "k3d-$CLUSTER" "$real"
-      echo "  registry ($real) conectado a la red k3d-$CLUSTER"
+      docker network disconnect "k3d-$CLUSTER" "$real" >/dev/null 2>&1 || true
     fi
+    docker network connect --alias "$REGISTRY_CONTAINER" "k3d-$CLUSTER" "$real"
+    echo "  registry ($real) en la red k3d-$CLUSTER como $REGISTRY_CONTAINER"
   fi
 
   for node in $(docker ps --filter "name=k3d-$CLUSTER-" --format '{{.Names}}' | grep -v serverlb); do
