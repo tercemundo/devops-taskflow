@@ -20,7 +20,9 @@
 #   INGRESS_PORT=18082      puerto del host para Traefik (80 del serverlb)
 #   API_PORT=16443          puerto del host para la API de Kubernetes
 #   SKIP_CLUSTER=1          instala herramientas pero no crea el clúster
-#   WITH_MONITORING=1       instala kube-prometheus-stack (sólo módulo 04; ~1.5 GiB de RAM)
+#   WITH_MONITORING=1       instala el stack de observabilidad completo
+#                           (Prometheus/Grafana/Alertmanager + Loki + Tempo +
+#                           Promtail; sólo módulo 09; ~1.6 GiB de RAM)
 # ============================================================================
 set -euo pipefail
 
@@ -439,23 +441,83 @@ if command -v k3d >/dev/null 2>&1 && k3d cluster list 2>/dev/null | grep -q "^${
 fi
 
 # ---------------------------------------------------------------------------
-step "Monitoring (opcional, sólo módulo 04)"
+step "Monitoring (opcional, sólo módulo 09)"
 # ---------------------------------------------------------------------------
-# kube-prometheus-stack + Loki + Tempo pesan ~1.6 GiB y no los instala ningún
-# script: son prerequisito del módulo 04. Con 4 GB de RAM conviene saltearlos.
+# Todo el stack de observabilidad: Prometheus, Grafana, Alertmanager, Loki,
+# Tempo y el Promtail que lleva los logs de los pods a Loki. Pesa ~1.6 GiB de
+# RAM y ~1.5 GB de imágenes en disco, así que sólo se instala con
+# WITH_MONITORING=1: con 4 GB conviene saltearlo.
+#
+# Loki y Tempo no son opcionales dentro del módulo: el lab 01 cuenta errores
+# 500 leyendo de Loki, el 05 consulta LogQL y el 07 manda trazas a Tempo.
+# Promtail es el que hace que Loki tenga algo que consultar — sin él, Loki
+# responde vacío y esos tres labs fallan con "no devolvió logs".
 if [[ "${WITH_MONITORING:-0}" == "1" ]]; then
   export KUBECONFIG="$KUBECONFIG_FILE"
   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null 2>&1 || true
   helm repo add grafana https://grafana.github.io/helm-charts >/dev/null 2>&1 || true
   helm repo update >/dev/null 2>&1 || true
+
+  # Promtail taylea los logs de todos los pods. El default del chart no llega:
+  # con todos los contenedores del curso agota los file descriptors de inotify
+  # y muere con "too many open files". Se sube el límite antes de arrancarlo.
+  if command -v sysctl >/dev/null 2>&1; then
+    sudo sysctl -w fs.inotify.max_user_instances=1024 \
+                 fs.inotify.max_user_watches=1048576 >/dev/null 2>&1 || true
+  fi
+
   helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
     --namespace monitoring --create-namespace \
     --set prometheus.prometheusSpec.retention=2d \
     --set grafana.persistence.enabled=false \
     --wait --timeout 15m >/dev/null
   info "kube-prometheus-stack instalado en monitoring"
+
+  # Loki en modo single-binary y sin minio: el curso no necesita almacenar
+  # nada entre reinicios, y con 4 GB no entra un backend distribuido.
+  # useTestSchema porque el chart exige un schema_config propio y para este
+  # uso no aporta; persistence apagada por lo mismo.
+  helm upgrade --install loki grafana/loki \
+    --namespace monitoring \
+    --set deploymentMode=SingleBinary \
+    --set loki.useTestSchema=true \
+    --set loki.auth_enabled=false \
+    --set loki.commonConfig.replication_factor=1 \
+    --set loki.singleBinary.replicas=1 \
+    --set loki.storage.bucketNames.chunks=chunks \
+    --set loki.storage.bucketNames.index=index \
+    --set loki.storage.bucketNames.rules=rules \
+    --set loki.storage.bucketNames.ruler=ruler \
+    --set backend.replicas=0 --set read.replicas=0 --set write.replicas=0 \
+    --set gateway.enabled=false \
+    --set chunksCache.enabled=false --set resultsCache.enabled=false \
+    --set minio.enabled=false \
+    --set persistence.enabled=false \
+    --wait --timeout 10m >/dev/null
+  info "Loki instalado en monitoring"
+
+  # Tempo con storage local efímero. Los puertos 3200 (API) y 4318 (OTLP HTTP)
+  # son los que consulta el lab 07: si no existen, ese lab aborta.
+  helm upgrade --install tempo grafana/tempo \
+    --namespace monitoring \
+    --set tempo.storage.trace.backend=local \
+    --set tempo.storage.trace.local.path=/var/tempo/traces \
+    --set tempo.singleBinary.resources.requests.memory=256Mi \
+    --set gateway.enabled=false \
+    --wait --timeout 10m >/dev/null
+  info "Tempo instalado en monitoring"
+
+  # config.clients es una LISTA en este chart: pasarlo como mapa falla con
+  # "cannot unmarshal !!map into []client.Config".
+  helm upgrade --install promtail grafana/promtail \
+    --namespace monitoring \
+    --set-json 'config.clients=[{"url":"http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"}]' \
+    --set resources.requests.cpu=25m \
+    --set resources.requests.memory=64Mi \
+    --wait --timeout 8m >/dev/null
+  info "Promtail instalado en monitoring (envía los logs de los pods a Loki)"
 else
-  info "omitido. Para el módulo 04:  WITH_MONITORING=1 sudo -E bash $0"
+  info "omitido. Para el módulo 09:  WITH_MONITORING=1 sudo -E bash $0"
 fi
 
 # ---------------------------------------------------------------------------
