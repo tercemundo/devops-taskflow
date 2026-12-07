@@ -40,7 +40,7 @@
 #   --si           confirma la limpieza (sin esto sólo muestra el plan)
 #   --todo         todos los módulos, de 01 a 09
 #   --with-gitea   además borra el stack Gitea local (rompe los labs de 04/08
-#                  hasta volver a levantarlo con 04/scripts/00_setup_gitea_local.sh)
+#                  hasta volver a levantarlo con 04/scripts/00_setup_gitea_local.sh
 #   --timeout N    segundos por cleanup (por defecto 900)
 #
 # Lo que este script NUNCA hace
@@ -178,7 +178,7 @@ echo "=============================================================="
 if [[ "$WITH_GITEA" == "1" ]]; then
   echo " AVISO: --with-gitea también borra el stack Gitea local."
   echo "        Los labs de 04 y 08 no funcionan hasta levantarlo de nuevo"
-  echo "        con 04/scripts/00_setup_gitea_local.sh."
+  echo "        con 04/scripts/00_setup_gitea_local.sh"
   echo
 fi
 for m in "${MODULOS[@]}"; do
