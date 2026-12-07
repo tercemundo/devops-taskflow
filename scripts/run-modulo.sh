@@ -51,12 +51,37 @@ export LC_ALL=C.UTF-8 LANG=C.UTF-8
 unset LC_NUMERIC LC_TIME LC_MONETARY LC_PAPER LC_NAME LC_ADDRESS \
       LC_TELEPHONE LC_MEASUREMENT LC_IDENTIFICATION LC_CTYPE LC_COLLATE 2>/dev/null
 
+# Los cleanups y las respuestas exigen kubectl/helm/k3d/terraform en el PATH.
+# En un shell no interactivo (por ejemplo por SSH sin -l) esas rutas no
+# siempre están cargadas: se agregan las habituales antes de arrancar.
+for dir in /usr/local/bin "$HOME/devops-taskflow-tools/bin" "$HOME/.local/bin"; do
+  [[ -d "$dir" ]] && case ":$PATH:" in *":$dir:"*) ;; *) PATH="$dir:$PATH" ;; esac
+done
+export PATH
+
 limpiar_modulo() {
   local c
   for c in "$MOD"/cleanup/*.cleanup.sh; do
     [[ -f "$c" ]] || continue
-    bash "$c" >/dev/null 2>&1 || true
+    limpiar_uno "$c"
   done
+}
+
+# Los cleanups de 04 en adelante se niegan a borrar sin un token explícito:
+# piden confirmación porque borran namespaces, releases de Helm, volúmenes o
+# el stack de Gitea. Eso está bien y no se toca. Lo que hace este runner es
+# leer la instrucción que el propio cleanup imprime ("Volvé a correr con
+# VAR=token bash ...") y re-ejecutarlo con esa variable. Así el token sigue
+# viviendo en un solo lugar: el cleanup.
+limpiar_uno() {
+  local c="$1" out linea
+  out="$(bash "$c" 2>&1)" || true
+
+  # El cleanup pide confirmación: buscar "VAR=token" en lo que imprimió.
+  linea="$(grep -oE '[A-Z_]+_CLEANUP_CONFIRM=[A-Za-z0-9_-]+' <<<"$out" | head -1)"
+  if [[ -n "$linea" ]]; then
+    env "$linea" bash "$c" >/dev/null 2>&1 || true
+  fi
 }
 
 ok=0; fallos=0; total=0
@@ -79,7 +104,7 @@ for s in "$MOD"/scripts/*.sh; do
   fi
 
   [[ "$LIMPIAR" == "1" ]] && limpiar_modulo
-  bash "$MOD/cleanup/$lab.cleanup.sh" >/dev/null 2>&1 || true
+  limpiar_uno "$MOD/cleanup/$lab.cleanup.sh"
 
   log="$(mktemp "${TMPDIR:-/tmp}/run-modulo-XXXXXX")"
   bash "$s" >/dev/null 2>&1

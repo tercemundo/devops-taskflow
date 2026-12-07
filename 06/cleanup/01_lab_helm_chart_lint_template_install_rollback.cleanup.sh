@@ -24,55 +24,63 @@ die() { echo "ERROR: $*" >&2; exit 1; }
   || die "ruta inesperada, no se borra nada: $LAB"
 [[ ! -L "$LAB" ]] || die "no se limpiará un directorio que sea enlace simbólico: $LAB"
 
-command -v helm >/dev/null 2>&1 || die "falta helm en el PATH"
-command -v kubectl >/dev/null 2>&1 || die "falta kubectl en el PATH"
+# Sin helm/kubectl no se puede tocar el cluster, pero el escenario local SI se
+# puede borrar. Se avisa y se sigue: abortar dejaria el lab a medias y sin
+# publicar el token de confirmacion.
+TIENE_HELM=1; TIENE_KUBECTL=1
+command -v helm >/dev/null 2>&1 || { TIENE_HELM=0; echo "AVISO: falta helm; se omite la parte del cluster" >&2; }
+command -v kubectl >/dev/null 2>&1 || { TIENE_KUBECTL=0; echo "AVISO: falta kubectl; se omite la parte del cluster" >&2; }
 
 # --- 1. Desinstalar el release (no destructivo: sólo el release del lab) ----
-if helm status "$RELEASE" -n "$NS" >/dev/null 2>&1; then
-  echo "OBJETO A DESINSTALAR (release exclusivo de este ejercicio)"
-  echo "  release:   $RELEASE"
-  echo "  namespace: $NS"
-  echo "  chart:     $(helm list -n "$NS" -o json 2>/dev/null \
-    | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["chart"] if d else "?")' 2>/dev/null || echo '?')"
-  echo "  motivo:    release instalado por $OWNER"
-  echo
-  helm uninstall "$RELEASE" -n "$NS" >/dev/null 2>&1 || true
-  for _ in $(seq 1 30); do
-    helm status "$RELEASE" -n "$NS" >/dev/null 2>&1 || break
-    sleep 1
-  done
+if [[ "$TIENE_HELM" == "1" ]]; then
   if helm status "$RELEASE" -n "$NS" >/dev/null 2>&1; then
-    die "el release $RELEASE no se pudo desinstalar"
+    echo "OBJETO A DESINSTALAR (release exclusivo de este ejercicio)"
+    echo "  release:   $RELEASE"
+    echo "  namespace: $NS"
+    echo "  chart:     $(helm list -n "$NS" -o json 2>/dev/null \
+      | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["chart"] if d else "?")' 2>/dev/null || echo '?')"
+    echo "  motivo:    release instalado por $OWNER"
+    echo
+    helm uninstall "$RELEASE" -n "$NS" >/dev/null 2>&1 || true
+    for _ in $(seq 1 30); do
+      helm status "$RELEASE" -n "$NS" >/dev/null 2>&1 || break
+      sleep 1
+    done
+    if helm status "$RELEASE" -n "$NS" >/dev/null 2>&1; then
+      die "el release $RELEASE no se pudo desinstalar"
+    fi
+    echo "OK: release $RELEASE desinstalado."
+  else
+    echo "OK: el release $RELEASE no existe en $NS; nada que desinstalar."
   fi
-  echo "OK: release $RELEASE desinstalado."
-else
-  echo "OK: el release $RELEASE no existe en $NS; nada que desinstalar."
 fi
 
 # --- 2. Borrar el namespace, sólo con token de confirmación ----------------
-if kubectl get ns "$NS" >/dev/null 2>&1; then
-  if [[ "${HELM_CLEANUP_CONFIRM:-}" != "$CONFIRM_TOKEN" ]]; then
-    echo
-    echo "OBJETO A ELIMINAR (namespace creado por este lab)"
-    echo "  namespace: $NS"
-    echo "  requiere:  HELM_CLEANUP_CONFIRM=$CONFIRM_TOKEN"
-    echo
-    echo "AVISO: el namespace $NS NO se borra sin el token de confirmación."
-    echo "       Volvé a correr con: HELM_CLEANUP_CONFIRM=$CONFIRM_TOKEN bash $0"
-  else
-    echo
-    echo "OBJETO A ELIMINAR (namespace creado por este lab)"
-    echo "  namespace: $NS"
-    echo "  confirmado con HELM_CLEANUP_CONFIRM=$CONFIRM_TOKEN"
-    echo
-    kubectl delete ns "$NS" --wait=true --timeout=180s >/dev/null 2>&1 || true
-    if kubectl get ns "$NS" >/dev/null 2>&1; then
-      die "el namespace $NS no se pudo eliminar"
+if [[ "$TIENE_KUBECTL" == "1" ]]; then
+  if kubectl get ns "$NS" >/dev/null 2>&1; then
+    if [[ "${HELM_CLEANUP_CONFIRM:-}" != "$CONFIRM_TOKEN" ]]; then
+      echo
+      echo "OBJETO A ELIMINAR (namespace creado por este lab)"
+      echo "  namespace: $NS"
+      echo "  requiere:  HELM_CLEANUP_CONFIRM=$CONFIRM_TOKEN"
+      echo
+      echo "AVISO: el namespace $NS NO se borra sin el token de confirmación."
+      echo "       Volvé a correr con: HELM_CLEANUP_CONFIRM=$CONFIRM_TOKEN bash $0"
+    else
+      echo
+      echo "OBJETO A ELIMINAR (namespace creado por este lab)"
+      echo "  namespace: $NS"
+      echo "  confirmado con HELM_CLEANUP_CONFIRM=$CONFIRM_TOKEN"
+      echo
+      kubectl delete ns "$NS" --wait=true --timeout=180s >/dev/null 2>&1 || true
+      if kubectl get ns "$NS" >/dev/null 2>&1; then
+        die "el namespace $NS no se pudo eliminar"
+      fi
+      echo "OK: namespace $NS eliminado."
     fi
-    echo "OK: namespace $NS eliminado."
+  else
+    echo "OK: el namespace $NS no existe; nada que borrar."
   fi
-else
-  echo "OK: el namespace $NS no existe; nada que borrar."
 fi
 
 # --- 3. Quitar el directorio local ------------------------------------------
