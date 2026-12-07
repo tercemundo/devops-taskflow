@@ -176,16 +176,29 @@ echo "=============================================================="
 echo " Limpieza TOTAL de módulos: ${MODULOS[*]}"
 echo "=============================================================="
 if [[ "$WITH_GITEA" == "1" ]]; then
-  echo " AVISO: --with-gitea también borra el stack Gitea local."
-  echo "        Los labs de 04 y 08 no funcionan hasta levantarlo de nuevo"
+  echo " AVISO: --with-gitea también borra el stack Gitea local (con sus"
+  echo "        volúmenes: repos, paquetes y runners). Ese stack es la base de"
+  echo "        los labs de 04, 06 y 08: no funcionan hasta levantarlo de nuevo"
   echo "        con 04/scripts/00_setup_gitea_local.sh"
   echo
 fi
 for m in "${MODULOS[@]}"; do
   echo " $m:"
   # Orden inverso: primero lo último que se construyó.
-  while IFS= read -r f; do echo "   - $(basename "$f")"; done \
-    < <(ls -1 "$m"/cleanup/*.cleanup.sh 2>/dev/null | sort -r)
+  while IFS= read -r f; do
+    b="$(basename "$f")"
+    # Los 00_setup_* desarman el ENTORNO (el de Gitea borra el stack que
+    # comparten 04, 06 y 08). No van en una limpieza de módulo normal.
+    case "$b" in 00_setup*)
+      if [[ "$WITH_GITEA" == "1" ]]; then
+        case "$b" in 00_setup_gitea*)
+          echo "   - $b  (stack de Gitea, sólo con --with-gitea)" ;;
+        esac
+      fi
+      continue ;;
+    esac
+    echo "   - $b"
+  done < <(ls -1 "$m"/cleanup/*.cleanup.sh 2>/dev/null | sort -r)
 done
 echo
 
@@ -229,14 +242,14 @@ for m in "${MODULOS[@]}"; do
       *)  fallos=$((fallos + 1)); FALLIDOS+=("$m/$nombre (rc=$r)")
           printf '  ==> FALLÓ (rc=%s, %ss)\n' "$r" "$dur" ;;
     esac
-  done < <(ls -1 "$m"/cleanup/*.cleanup.sh 2>/dev/null | sort -r)
+  done < <(ls -1 "$m"/cleanup/*.cleanup.sh 2>/dev/null | sort -r | grep -v '/00_setup')
 done
 
 # --- Gitea (opcional y explícito) -------------------------------------------
 if [[ "$WITH_GITEA" == "1" ]]; then
   echo
   echo "################ STACK GITEA ################"
-  f="04/cleanup/00_setup_gitea_local.cleanup.sh"
+  f="$(ls 0*/cleanup/00_setup_gitea_local.cleanup.sh 2>/dev/null | head -1)"
   if [[ -f "$f" ]]; then
     total=$((total + 1))
     salida="$(ejecutar_cleanup "$f")"; r=$?

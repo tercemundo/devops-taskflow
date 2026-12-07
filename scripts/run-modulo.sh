@@ -94,6 +94,11 @@ limpiar_modulo() {
   local c
   for c in "$MOD"/cleanup/*.cleanup.sh; do
     [[ -f "$c" ]] || continue
+    # Los 00_setup_* desarman el ENTORNO, no un ejercicio: el de Gitea hace
+    # `docker compose down -v` y se lleva el stack que comparten los módulos
+    # 04, 06 y 08. Limpiar un módulo no debe borrar la infraestructura base;
+    # eso es una decisión explícita (cleanup_total-mod.sh --with-gitea).
+    case "$(basename "$c")" in 00_setup*) continue ;; esac
     limpiar_uno "$c"
   done
 }
