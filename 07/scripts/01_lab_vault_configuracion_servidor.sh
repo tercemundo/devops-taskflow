@@ -150,6 +150,21 @@ EOF
 
 # --- Arranque ---------------------------------------------------------------
 step "Arrancar el server ($VAULT_ADDR_LOCAL)"
+
+# Si el puerto ya está tomado, el server nuevo muere con "address already in
+# use" pero el bucle de espera vería responder al Vault ajeno y seguiría,
+# trabajando contra él sin darse cuenta. Se comprueba antes.
+if curl -s -m 1 -o /dev/null "$VAULT_ADDR_LOCAL/v1/sys/health" 2>/dev/null; then
+  {
+    echo "  Ya hay algo escuchando en $VAULT_ADDR_LOCAL:"
+    curl -s -m 2 "$VAULT_ADDR_LOCAL/v1/sys/health" 2>/dev/null | sed 's/^/    /'
+    echo "  Este lab necesita el puerto libre (arranca su propio Vault ahí)."
+    echo "  Si es el Vault de otro lab:"
+    echo "    bash 07/cleanup/01_lab_vault_configuracion_servidor.cleanup.sh"
+  } >&2
+  die "el puerto 8200 ya está en uso; no se arranca el server de este lab"
+fi
+
 "$BIN_DIR/vault" server -config="$WORK_DIR/config.hcl" \
   > "$WORK_DIR/logs/server.log" 2>&1 &
 SERVER_PID=$!
@@ -162,6 +177,11 @@ for _ in $(seq 1 100); do
   kill -0 "$SERVER_PID" 2>/dev/null || break
   sleep 0.2
 done
+# Que responda el puerto no alcanza: tiene que responder NUESTRO proceso.
+if [[ "$ready" == "1" ]] && ! kill -0 "$SERVER_PID" 2>/dev/null; then
+  tail -20 "$WORK_DIR/logs/server.log" | sed 's/^/  /' >&2
+  die "el puerto responde pero el server de este lab murió (pid $SERVER_PID)"
+fi
 if [[ "$ready" != "1" ]]; then
   tail -20 "$WORK_DIR/logs/server.log" | sed 's/^/  /' >&2
   die "el server no respondió en $VAULT_ADDR_LOCAL"

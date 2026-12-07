@@ -143,6 +143,23 @@ EOF
 
 # --- Arrancar el core e inicializarlo ---------------------------------------
 step "Arrancar e inicializar el core"
+
+# El core escucha en 8200, el mismo puerto que el Vault del lab 01. Si ese
+# lab quedó vivo (o hay otro Vault local), el puerto ya está tomado: el nuevo
+# core moriría con "address already in use" pero el bucle de espera vería
+# responder al Vault ajeno y seguiría, para fallar más tarde con un confuso
+# "Vault is already initialized". Mejor detectarlo acá y decir qué pasa.
+if curl -s -m 1 -o /dev/null "$CORE_ADDR/v1/sys/health" 2>/dev/null; then
+  {
+    echo "  Ya hay algo escuchando en $CORE_ADDR:"
+    curl -s -m 2 "$CORE_ADDR/v1/sys/health" 2>/dev/null | sed 's/^/    /'
+    echo "  Este lab necesita el puerto libre (arranca su propio Vault ahí)."
+    echo "  Si es el Vault del lab 01, limpialo:"
+    echo "    bash 07/cleanup/01_lab_vault_configuracion_servidor.cleanup.sh"
+  } >&2
+  die "el puerto 8200 ya está en uso; no se arranca el core de este lab"
+fi
+
 "$BIN_DIR/vault" server -config="$WORK_DIR/core.hcl" > "$WORK_DIR/logs/core.log" 2>&1 &
 CORE_PID=$!
 echo "$CORE_PID" > "$WORK_DIR/core.pid"
@@ -152,6 +169,11 @@ for _ in $(seq 1 100); do
   kill -0 "$CORE_PID" 2>/dev/null || break
   sleep 0.2
 done
+# Que responda el puerto no alcanza: tiene que responder NUESTRO proceso.
+if ! kill -0 "$CORE_PID" 2>/dev/null; then
+  tail -20 "$WORK_DIR/logs/core.log" | sed 's/^/  /' >&2
+  die "el core no arrancó (murió el proceso $CORE_PID)"
+fi
 curl -s -m 1 -o /dev/null "$CORE_ADDR/v1/sys/health" || {
   tail -20 "$WORK_DIR/logs/core.log" | sed 's/^/  /' >&2
   die "el core no arrancó"; }
