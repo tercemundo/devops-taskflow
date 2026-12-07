@@ -99,27 +99,26 @@ está, no la reinstala.
 
 ---
 
-## Los 10 módulos
+## Los 9 módulos
 
 | # | Módulo | Labs | Tema |
 |---|---|---|---|
 | 01 | `01/` | 6 | Git: conflictos, reflog, stash, bisect, force-with-lease |
 | 02 | `02/` | 9 | Imágenes, volúmenes, redes, registry, healthchecks |
 | 03 | `03/` | 9 | Pods, probes, QoS, taints, affinity, Services, StatefulSet |
-| 05 | `05_ansible` | 1 | Proyecto Ansible para Debian |
-| 06 | `06_cicd` | 7 | Gitea Actions: CI, registry, runners, supply chain |
-| 07 | `07_infraascode` | 6 | Terraform + Ansible, estado, módulos, ansible-vault |
-| 08 | `08_helm_gitops` | 5 | Charts, hooks, values schema, ArgoCD, ApplicationSet |
-| 09 | `09_hashicorp_vault` | 3 | Vault: servidor, barrier/rekey, External Secrets |
-| 10 | `10_app_integrador` | 6 | Proyecto integrador de punta a punta |
-| 11 | `11_observabilidad` | 7 | Prometheus, PromQL, Alertmanager, Loki, Tempo (al final: necesita 8 GB) |
+| 04 | `04/` | 7 | Gitea Actions: CI, registry, runners, supply chain |
+| 05 | `05/` | 7 | Terraform + Ansible: estado, módulos, roles, vault, hardening |
+| 06 | `06/` | 5 | Charts, hooks, values schema, ArgoCD, ApplicationSet |
+| 07 | `07/` | 3 | Vault: servidor, barrier/rekey, External Secrets |
+| 08 | `08/` | 6 | Proyecto integrador de punta a punta |
+| 09 | `09/` | 7 | Prometheus, PromQL, Alertmanager, Loki, Tempo (al final: necesita 8 GB) |
 
 El índice detallado, con el objetivo de cada lab, está en
 [`README_EJERCICIOS.md`](README_EJERCICIOS.md).
 
 ### Estructura
 
-Los módulos **01, 02 y 03** agrupan todo lo de un módulo en una sola carpeta:
+Todos los módulos (`01` a `09`) agrupan todo lo suyo en una sola carpeta:
 
 ```
 01/scripts/NN_lab_*.sh                    generador: crea el escenario del ejercicio
@@ -133,11 +132,8 @@ Los módulos **01, 02 y 03** agrupan todo lo de un módulo en una sola carpeta:
 Los PDF de `desafios/` se regeneran desde el propio repo:
 
 ```bash
-bash scripts/gen-desafios-modulo.sh 01 02 03
+bash scripts/gen-desafios-modulo.sh 01 02 03 04 05 06 07 08 09
 ```
-
-Los módulos **05 a 11** conservan el esquema anterior, con los tres árboles en
-la raíz del repo (`scripts/<modulo>/`, `soluciones/<modulo>/`, `cleanup/<modulo>/`).
 
 Cada lab se hace así:
 
@@ -163,23 +159,23 @@ bash 03/cleanup/01_lab_pods_deployments_estrategias.cleanup.sh
 
 ## Orden sugerido en una VM con 4 GB
 
-Los módulos 01, 02, 03, 05, 06, 07, 08, 09 y 10 funcionan con 4 GB. Sólo el 04
+Los módulos 01, 02, 03, 04, 05, 06, 07 y 08 funcionan con 4 GB. Sólo el 09
 necesita el stack de observabilidad:
 
 ```bash
 # base del curso (sin observabilidad)
 sudo bash scripts/setup-debian.sh
 
-# ir módulo por módulo: 01 → 02 → 03 → 05 → 06 → 07 → 08 → 09 → 10
+# ir módulo por módulo: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09
 ```
 
-Para el módulo 11, sumá swap o RAM y corré:
+Para el módulo 09, sumá swap o RAM y corré:
 
 ```bash
 sudo -E WITH_MONITORING=1 bash scripts/setup-debian.sh
 ```
 
-### Módulo 10 en 4 GB
+### Módulo 08 en 4 GB
 
 El proyecto integrador levanta además el stack de CI (Gitea + runner +
 registry) fuera del clúster: unos **350 MiB** extra. Con 4 GB entra, pero el

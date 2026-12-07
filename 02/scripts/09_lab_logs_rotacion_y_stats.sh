@@ -54,7 +54,7 @@ echo "   # Lo correcto: acotar por nombre/etiqueta:"
 echo "   docker ps -a --filter name=tf-lab- --format '{{.Names}}\t{{.Status}}'"
 echo "   docker images --filter=reference='tf-lab-*' --format '{{.Repository}}:{{.Tag}}'"
 echo "   docker stop tf-lab-noisy && docker rm tf-lab-noisy"
-echo "   # y para el final: bash 02/cleanup/09_...cleanup.sh"
+echo "   # y para el final: bash 02/cleanup/09_lab_logs_rotacion_y_stats.cleanup.sh"
 echo "8. Si querés rotación GLOBAL de logs (aplica a contenedores nuevos), agregá en"
 echo "   /etc/docker/daemon.json y reiniciá el daemon:"
 echo '   {"log-driver":"json-file","log-opts":{"max-size":"10m","max-file":"3"}}'

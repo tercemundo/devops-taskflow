@@ -49,11 +49,22 @@ for mod in "$@"; do
 
   echo "=== módulo $mod ==="
   mkdir -p "$mod/desafios"
-  n=0
+  n=0; saltados=0
   for s in "$mod"/scripts/*.sh; do
     lab="$(basename "$s" .sh)"
+
+    # Los .test.sh son pruebas internas del lab, no ejercicios.
+    case "$lab" in *.test) continue ;; esac
+
     num="${lab%%_*}"      # "01" -> 1
     num="$((10#$num))"
+
+    # Un setup (00_*) sin guía de solución no es un desafío para entregar.
+    if [[ ! -f "$mod/soluciones/$lab.md" && ! -f "$mod/soluciones/$lab.answers.sh" ]]; then
+      printf '    %-16s (omitido: %s no es un ejercicio)\n' "-" "$lab"
+      saltados=$((saltados + 1)); continue
+    fi
+
     out="$mod/desafios/desafio${num}.pdf"
 
     if python3 "$GEN" "$mod" "$lab" "$out" >/dev/null; then
@@ -65,7 +76,7 @@ for mod in "$@"; do
       fallos=$((fallos + 1))
     fi
   done
-  echo "    ($n PDFs en $mod/desafios/)"
+  echo "    ($n PDFs en $mod/desafios/; $saltados omitidos)"
 done
 
 echo

@@ -28,7 +28,7 @@ Se corre **con sudo**. No es opcional: el script necesita crear el usuario
 
 ## ¿Corre con 4 GB?
 
-Sí, **con swap**, y para todo el curso salvo Observabilidad (módulo 11). Estos
+Sí, **con swap**, y para todo el curso salvo Observabilidad (módulo 09). Estos
 son números medidos en este repo, no estimaciones: trabajé con el *working set*
 real de cada contenedor (descontando caché de página, que es memoria
 reclamable).
@@ -53,13 +53,13 @@ Ese es el piso: lo que cuesta tener Kubernetes y Traefik andando, sin ningún la
 
 | Stack | RAM extra | Se instala en |
 |---|---|---|
-| ArgoCD (sin UI, como el lab 08) | ~530 MiB | módulo 08 |
-| Vault + External Secrets | ~184 MiB | módulo 09 |
-| MariaDB | ~83 MiB | módulos 03 y 10 |
-| App del integrador (frontend + API ×2 + worker) | ~155 MiB | módulo 10 |
-| **App + ArgoCD + Vault + MariaDB** | **~950 MiB** | módulos 08–10 |
-| Gitea + runner + registry (fuera del clúster) | ~350 MiB | módulos 06 y 10 |
-| **Prometheus + Grafana + Loki + Tempo** | **~1.6 GiB** | módulo 11 |
+| ArgoCD (sin UI, como el lab 04 de `06/`) | ~530 MiB | módulo 06 |
+| Vault + External Secrets | ~184 MiB | módulo 07 |
+| MariaDB | ~83 MiB | módulos 03 y 08 |
+| App del integrador (frontend + API ×2 + worker) | ~155 MiB | módulo 08 |
+| **App + ArgoCD + Vault + MariaDB** | **~950 MiB** | módulos 06–08 |
+| Gitea + runner + registry (fuera del clúster) | ~350 MiB | módulos 04 y 08 |
+| **Prometheus + Grafana + Loki + Tempo** | **~1.6 GiB** | módulo 09 |
 
 El stack de observabilidad solo pesa más que todo el resto del curso junto:
 **1411 MiB medidos solo en el nodo server**. Por eso el setup **no** lo instala
@@ -71,10 +71,10 @@ por defecto.
 |---|---|
 | Debian 12 recién instalado (SSH, systemd, cron) | ~300 MiB |
 | + clúster vacío (847 MiB) | ~1.15 GiB |
-| + módulos 08–10 (ArgoCD, Vault, MariaDB, app: ~950 MiB) | ~2.1 GiB |
+| + módulos 06–08 (ArgoCD, Vault, MariaDB, app: ~950 MiB) | ~2.1 GiB |
 | + Gitea, runner y registry (~350 MiB) | ~2.45 GiB |
 | **Con 4 GB quedan ~1.5 GiB libres** | ✅ entra |
-| + módulo 11 (observabilidad, ~1.6 GiB) | **~4.05 GiB** |
+| + módulo 09 (observabilidad, ~1.6 GiB) | **~4.05 GiB** |
 | **Con 4 GB no entra** | ❌ necesita 8 GB |
 ### Por qué el swap es obligatorio, no opcional
 
@@ -84,9 +84,9 @@ normal, pero hay tres picos que lo rompen:
 1. **El build de la imagen del frontend (Node).** Es el pico más alto del
    curso: el compilador de Vite más `npm install` pueden pedir 800 MiB–1 GiB
    de golpe, dentro de un contenedor que además compite con el clúster.
-2. **El primer arranque de Prometheus**, si decidís hacer el módulo 11: indexa
+2. **El primer arranque de Prometheus**, si decidís hacer el módulo 09: indexa
    el WAL y pide memoria en ráfaga.
-3. **Los builds de Docker en general** (módulos 02, 06 y 10).
+3. **Los builds de Docker en general** (módulos 02, 04 y 08).
 
 Sin swap, el kernel mata el proceso: se ve como `Exit code 137`, `npm` que
 desaparece, o un pod en `OOMKilled`. Con swap, el pico se absorbe con lentitud
@@ -115,7 +115,7 @@ Los tres nodos del clúster guardan las imágenes del curso en su propio
 Sumale ~2 GB de imágenes de Docker del host, y el curso completo se acomoda en
 25 GB con margen ajustado. Con 40 GB trabajás cómodo y te quedan snapshots de VM.
 
-Los labs de Terraform del módulo 07 descargan providers: el setup configura
+Los labs de Terraform del módulo 05 descargan providers: el setup configura
 `TF_PLUGIN_CACHE_DIR` para que se bajen una sola vez (~300 MB) y no en cada lab.
 
 ### El nodo server concentra el control-plane
@@ -128,7 +128,7 @@ queda sin memoria es ese nodo.
 Por eso cada lab tiene su cleanup. Correlo antes de empezar el siguiente:
 
 ```bash
-bash cleanup/03_kubernetes/01_lab_pods_deployments_estrategias.cleanup.sh
+bash 03/cleanup/01_lab_pods_deployments_estrategias.cleanup.sh
 ```
 
 ---
@@ -183,14 +183,14 @@ camino fácil y te deja con Helm 3. Descarga el binario de la versión 4 directo
 
 ### 6. Kind y Terraform
 
-Kind v0.24.0 (alternativa a k3d, se usa en el lab 07-03) y Terraform 1.17.3 con
+Kind v0.24.0 (alternativa a k3d, se usa en el lab 03 de `05/`) y Terraform 1.17.3 con
 caché de providers.
 
 ### 7. Node.js + npm
 
-Node 22.x desde NodeSource. Lo necesita el build del frontend del módulo 10.
+Node 22.x desde NodeSource. Lo necesita el build del frontend del módulo 08.
 
-### 8. Supply chain del módulo 06
+### 8. Supply chain del módulo 04
 
 `actionlint`, `act`, `gt` (la CLI oficial de Gitea) y `trivy`. Estos van a
 `~/devops-taskflow-tools/bin`, no a `/usr/local/bin`.
@@ -202,7 +202,7 @@ Node 22.x desde NodeSource. Lo necesita el build del frontend del módulo 10.
 ### 9. Ansible en venv
 
 `~/devops-taskflow-tools/venvs/ansible` con `ansible-core`, `ansible-lint` y la
-colección `community.general`. Los labs 05 y 07 esperan esa ruta exacta.
+colección `community.general`. Los labs de Ansible de `05/` esperan esa ruta exacta.
 
 ### 10. Estructura de `~/devops-taskflow-tools` y perfil
 
@@ -288,7 +288,7 @@ OK    2 agents
 # todo, sin observabilidad (recomendado con 4 GB)
 sudo bash scripts/setup-debian.sh
 
-# incluye Prometheus + Grafana + Loki + Tempo (módulo 11; pide ~1.6 GiB más)
+# incluye Prometheus + Grafana + Loki + Tempo (módulo 09; pide ~1.6 GiB más)
 sudo -E WITH_MONITORING=1 bash scripts/setup-debian.sh
 
 # sólo herramientas, sin crear el clúster
@@ -336,7 +336,7 @@ bien: significa que Traefik contestó), el entorno está listo.
 
 ## Desafíos en PDF
 
-Cada módulo de los que usan el esquema nuevo tiene una carpeta `desafios/` con
+Cada módulo tiene una carpeta `desafios/` con
 un PDF por ejercicio:
 
 ```
@@ -362,7 +362,7 @@ se actualizan. Requiere `google-chrome` o `chromium` en el PATH.
 ---
 
 ## Ascii-cinema de las soluciones
-Cada solución de los módulos 01, 02 y 03 tiene su corrida grabada en un `.cast`
+Cada solución tiene su corrida grabada en un `.cast`
 de asciinema, al lado del `.md`:
 
 ```
@@ -408,8 +408,8 @@ Cada módulo baja imágenes base (nginx, busybox, mariadb, python…) que despu�
 quedan ocupando disco. `scripts/clean-img.sh` cierra el módulo en un solo paso:
 
 ```bash
-bash scripts/clean-img.sh 02_docker          # muestra el plan, NO borra
-bash scripts/clean-img.sh 02_docker --yes    # ejecuta
+bash scripts/clean-img.sh 02            # muestra el plan, NO borra
+bash scripts/clean-img.sh 02 --yes      # ejecuta
 ```
 
 Hace tres cosas:
@@ -459,7 +459,7 @@ SE BORRA
 Si querés conservar alguna imagen puntual:
 
 ```bash
-bash scripts/clean-img.sh 02_docker --yes --keep nginx:1.27-alpine
+bash scripts/clean-img.sh 02 --yes --keep nginx:1.27-alpine
 ```
 
 Una alternativa más agresiva, si te quedás sin disco y no te importa volver a

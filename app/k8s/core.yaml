@@ -7,7 +7,7 @@ kind: Namespace
 metadata:
   name: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -15,7 +15,7 @@ metadata:
   name: app-config
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 data:
   # El backend habla con el audit-worker por el nombre del Service.
   AUDIT_URL: "http://audit-worker:8001"
@@ -28,7 +28,7 @@ metadata:
   name: mariadb
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   clusterIP: None          # headless: el DNS estable es mariadb.taskflow-app.svc
   selector:
@@ -44,7 +44,7 @@ metadata:
   name: mariadb
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   serviceName: mariadb
   replicas: 1
@@ -108,7 +108,7 @@ metadata:
   name: backend-api
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   selector:
     app: backend-api
@@ -123,7 +123,7 @@ metadata:
   name: backend-api
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   replicas: 2
   selector:
@@ -184,7 +184,7 @@ metadata:
   name: audit-worker
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   selector:
     app: audit-worker
@@ -199,7 +199,7 @@ metadata:
   name: audit-worker
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   replicas: 1
   selector:
@@ -238,7 +238,7 @@ metadata:
   name: frontend
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   selector:
     app: frontend
@@ -253,7 +253,7 @@ metadata:
   name: frontend
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   replicas: 1
   selector:

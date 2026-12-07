@@ -25,6 +25,12 @@ TITULOS_MODULO = {
     "01": "Git Mastery",
     "02": "Docker & Compose",
     "03": "Kubernetes",
+    "04": "Gitea Actions / CI-CD",
+    "05": "Infrastructure as Code",
+    "06": "Helm y GitOps",
+    "07": "HashiCorp Vault",
+    "08": "Proyecto integrador",
+    "09": "Observabilidad",
 }
 
 
@@ -352,17 +358,21 @@ def main() -> int:
 
     script = Path(mod) / "scripts" / f"{lab}.sh"
     sol_md = Path(mod) / "soluciones" / f"{lab}.md"
-    for f in (script, sol_md):
-        if not f.is_file():
-            print(f"ERROR: no existe {f}", file=sys.stderr)
-            return 1
+    if not script.is_file():
+        print(f"ERROR: no existe {script}", file=sys.stderr)
+        return 1
 
     texto = script.read_text(encoding="utf-8")
     vars_ = extraer_variables(texto)
     consigna = [(s, expandir(t, vars_)) for s, t in extraer_consigna(texto)]
     titulo = extraer_titulo(texto)
     datos = extraer_escenario(texto)
-    solucion = extraer_solucion(sol_md.read_text(encoding="utf-8"))
+
+    # Los scripts de setup (00_*) no tienen guía de solución: no son ejercicios.
+    if sol_md.is_file():
+        solucion = extraer_solucion(sol_md.read_text(encoding="utf-8"))
+    else:
+        solucion = []
 
     html_txt = construir_html(mod, lab, titulo, datos, consigna, solucion)
     salida.parent.mkdir(parents=True, exist_ok=True)

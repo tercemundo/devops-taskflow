@@ -10,7 +10,7 @@ metadata:
   name: taskflow
   namespace: taskflow-app
   labels:
-    taskflow.io/lab-owner: 10_app_integrador
+    taskflow.io/lab-owner: 08_app_integrador
 spec:
   ingressClassName: traefik
   rules:
