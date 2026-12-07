@@ -58,6 +58,15 @@ kubectl cluster-info >/dev/null 2>&1 || die "el cluster no responde"
 cd "$WORK_DIR"
 ok "escenario y toolchain listos ($(helm version --short 2>/dev/null))"
 
+# Línea base de releases ajenos: el check de alcance del paso 6 comprueba que
+# este lab no los toque. No se puede fijar un número (depende de qué stacks
+# tenga la máquina: el módulo 09 instala los suyos en "monitoring"), ni contar
+# por nombre de release: el lab 02 usa el mismo "demo" en otro namespace. Se
+# compara el conjunto nombre/namespace contra lo que había antes.
+MONITORING_ANTES="$(helm list -n monitoring -q 2>/dev/null | wc -l)"
+RELEASES_ANTES="$(helm list -A 2>/dev/null | awk 'NR>1 {print $1"/"$2}' | sort)"
+ok "línea base: $MONITORING_ANTES releases en monitoring, $(grep -c . <<<"$RELEASES_ANTES" || true) en total"
+
 # ---------------------------------------------------------------------------
 # Paso 1 — estructura del chart
 # ---------------------------------------------------------------------------
@@ -201,9 +210,16 @@ ok "estado final: replicas=$replicas imagen=$image FEATURE_FLAG=$cm_flag"
 # ---------------------------------------------------------------------------
 step "Paso 6 — guardas de alcance"
 check "el release vive sólo en $NS" \
-  bash -c 'test "$(helm list -A -q 2>/dev/null | grep -cx "$1")" = "1"' _ "$RELEASE"
-check "monitoring sigue con sus 3 releases" \
-  bash -c 'test "$(helm list -n monitoring -q 2>/dev/null | wc -l)" -ge 3'
+  bash -c 'test "$(helm list -A 2>/dev/null | awk "NR>1 {print \$1\"/\"\$2}" | grep -cx "$1")" = "1"' _ "$RELEASE/$NS"
+
+# El lab agrega SU release; lo que no puede pasar es que desaparezca o cambie
+# uno que ya estaba (por ejemplo, el "demo" del lab 02 en otro namespace).
+RELEASES_DESPUES="$(helm list -A 2>/dev/null | awk 'NR>1 {print $1"/"$2}' | sort)"
+perdidos="$(comm -23 <(printf '%s\n' "$RELEASES_ANTES") <(printf '%s\n' "$RELEASES_DESPUES") || true)"
+check "no desapareció ningún release que ya existía" test -z "$perdidos"
+[[ -z "$perdidos" ]] || printf '    perdidos: %s\n' "$perdidos"
+check "monitoring conserva sus releases (no se tocó)" \
+  bash -c 'test "$(helm list -n monitoring -q 2>/dev/null | wc -l)" -ge "$1"' _ "$MONITORING_ANTES"
 check "kube-system no quedó con releases de este lab" \
   bash -c '! helm list -n kube-system -q 2>/dev/null | grep -x "$1" >/dev/null' _ "$RELEASE"
 check "el chart no contiene secretos ni credenciales" \

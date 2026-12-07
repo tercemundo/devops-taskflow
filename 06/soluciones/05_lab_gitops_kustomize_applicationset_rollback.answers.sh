@@ -85,16 +85,44 @@ for env in dev prod; do
 done
 ok "ambos overlays renderizan sin warnings"
 
+# El render se parsea con kubectl (ya es requisito del lab) en vez de PyYAML:
+# convierte el YAML multi-documento en un objeto JSON por linea. Asi el lab no
+# depende de un paquete de Python que el sistema podria no tener.
+render_json() {  # render_json <env>  -> un JSON por linea
+  kubectl create --dry-run=client -f "state/render-$1.yaml" -o json 2>/dev/null \
+    | python3 -c 'import json,sys
+dec = json.JSONDecoder()
+buf = sys.stdin.read().strip()
+i = 0
+while i < len(buf):
+    while i < len(buf) and buf[i] in " \t\r\n": i += 1
+    if i >= len(buf): break
+    obj, i = dec.raw_decode(buf, i)
+    print(json.dumps(obj))'
+}
+
 render_ok() {  # render_ok <env> <kind> <nombre> <namespace>
-  python3 - "state/render-$1.yaml" "$2" "$3" "$4" <<'PY'
-import sys, yaml
-path, kind, name, ns = sys.argv[1:5]
-for d in yaml.safe_load_all(open(path)):
-    if not d or d.get("kind") != kind: continue
-    m = d["metadata"]
-    if m["name"] == name and m.get("namespace", "-") == ns: sys.exit(0)
-sys.exit(1)
-PY
+  render_json "$1" | python3 -c '
+import json, sys
+kind, name, ns = sys.argv[1:4]
+for line in sys.stdin:
+    d = json.loads(line)
+    if d.get("kind") != kind: continue
+    m = d.get("metadata", {})
+    if m.get("name") == name and m.get("namespace", "-") == ns: sys.exit(0)
+sys.exit(1)' "$2" "$3" "$4"
+}
+
+render_field() {  # render_field <env> <kind> <expresion-python>
+  render_json "$1" | python3 -c '
+import json, sys
+kind, expr = sys.argv[1], sys.argv[2]
+for line in sys.stdin:
+    d = json.loads(line)
+    if d.get("kind") == kind:
+        try: print(eval(expr, {"d": d}))
+        except Exception: pass
+        break' "$2" "$3"
 }
 
 check "dev renderiza el Deployment app-dev en $DEV_NS" render_ok dev Deployment app-dev "$DEV_NS"
@@ -104,37 +132,20 @@ check "prod renderiza el ConfigMap app-config-prod" render_ok prod ConfigMap app
 check "dev crea su propio Namespace (con sufijo)" render_ok dev Namespace taskflow-gitops-dev -
 check "prod crea su propio Namespace (con sufijo)" render_ok prod Namespace taskflow-gitops-prod -
 
-rep_dev="$(python3 -c '
-import sys, yaml
-for d in yaml.safe_load_all(open("state/render-dev.yaml")):
-    if d and d.get("kind") == "Deployment": print(d["spec"]["replicas"])' | head -1)"
-rep_prod="$(python3 -c '
-import sys, yaml
-for d in yaml.safe_load_all(open("state/render-prod.yaml")):
-    if d and d.get("kind") == "Deployment": print(d["spec"]["replicas"])' | head -1)"
+rep_dev="$(render_field dev Deployment 'd["spec"]["replicas"]')"
+rep_prod="$(render_field prod Deployment 'd["spec"]["replicas"]')"
 check "dev queda con 1 réplica (default de la base)" test "$rep_dev" = "1"
 check "prod queda con 2 réplicas (patch del overlay)" test "$rep_prod" = "2"
 ok "réplicas: dev=$rep_dev prod=$rep_prod"
 
-greet() { python3 - "$1" <<'PY'
-import sys, yaml
-for d in yaml.safe_load_all(open(f"state/render-{sys.argv[1]}.yaml")):
-    if d and d.get("kind") == "ConfigMap": print(d["data"]["greeting"])
-PY
-}
+greet() { render_field "$1" ConfigMap 'd["data"]["greeting"]'; }
 check "el saludo de dev lo pone el overlay" bash -c 'grep -qi "dev" <<<"$1"' _ "$(greet dev)"
 check "el saludo de prod lo pone el overlay" bash -c 'grep -qi "prod" <<<"$1"' _ "$(greet prod)"
 ok "greeting dev='$(greet dev)' prod='$(greet prod)'"
 
 # El selector NO debe cambiar entre entornos (o cada sync recrearía los pods).
-sel_dev="$(python3 -c '
-import sys, yaml
-for d in yaml.safe_load_all(open("state/render-dev.yaml")):
-    if d and d.get("kind") == "Deployment": print(sorted(d["spec"]["selector"]["matchLabels"].items()))')"
-sel_prod="$(python3 -c '
-import sys, yaml
-for d in yaml.safe_load_all(open("state/render-prod.yaml")):
-    if d and d.get("kind") == "Deployment": print(sorted(d["spec"]["selector"]["matchLabels"].items()))')"
+sel_dev="$(render_field dev Deployment 'sorted(d["spec"]["selector"]["matchLabels"].items())')"
+sel_prod="$(render_field prod Deployment 'sorted(d["spec"]["selector"]["matchLabels"].items())')"
 check "el selector del Deployment es el mismo en ambos entornos" test "$sel_dev" = "$sel_prod"
 
 # ---------------------------------------------------------------------------

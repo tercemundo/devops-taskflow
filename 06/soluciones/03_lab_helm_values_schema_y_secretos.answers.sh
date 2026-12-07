@@ -193,7 +193,7 @@ if helm status "$RELEASE" -n "$NS" >/dev/null 2>&1; then
 fi
 
 # El secreto se descifra a un archivo temporal fuera del repo y se pasa con -f.
-secret_tmp="$(mktemp /tmp/opencode/secret-XXXXXX.yaml)"
+secret_tmp="$(mktemp "${TMPDIR:-/tmp}/taskflow-secret-XXXXXX.yaml")"
 trap 'rm -f -- "$secret_tmp"' EXIT
 "$VENV/bin/ansible-vault" view --vault-password-file "$VAULT_PW" env/secret.yaml >"$secret_tmp" 2>/dev/null \
   || die "no se pudo descifrar el secreto"

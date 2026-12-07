@@ -155,6 +155,7 @@ $SUDO apt-get install -y -qq \
   curl wget git jq unzip zip gnupg ca-certificates lsb-release \
   apt-transport-https software-properties-common \
   python3 python3-pip python3-venv \
+  python3-yaml \
   build-essential make shellcheck netcat-openbsd iproute2 \
   rsync ca-certificates 2>/dev/null
 info "base instalada"
