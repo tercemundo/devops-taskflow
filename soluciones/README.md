@@ -69,6 +69,7 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 | 07 | `07_lab_nodes_affinity_y_drain.sh` | [07_lab_nodes_affinity_y_drain.md](03_kubernetes/07_lab_nodes_affinity_y_drain.md) | [answers](03_kubernetes/07_lab_nodes_affinity_y_drain.answers.sh) | [cleanup](../cleanup/03_kubernetes/07_lab_nodes_affinity_y_drain.cleanup.sh) |
 | 08 | `08_lab_services_y_networkpolicy.sh` | [08_lab_services_y_networkpolicy.md](03_kubernetes/08_lab_services_y_networkpolicy.md) | [answers](03_kubernetes/08_lab_services_y_networkpolicy.answers.sh) | [cleanup](../cleanup/03_kubernetes/08_lab_services_y_networkpolicy.cleanup.sh) |
 | 09 | `09_lab_mariadb_statefulset_y_pvc.sh` | [09_lab_mariadb_statefulset_y_pvc.md](03_kubernetes/09_lab_mariadb_statefulset_y_pvc.md) | [answers](03_kubernetes/09_lab_mariadb_statefulset_y_pvc.answers.sh) | [cleanup](../cleanup/03_kubernetes/09_lab_mariadb_statefulset_y_pvc.cleanup.sh) |
+| 10 | `10_lab_agregar_nodo_k3d.sh` | [10_lab_agregar_nodo_k3d.md](03_kubernetes/10_lab_agregar_nodo_k3d.md) | [answers](03_kubernetes/10_lab_agregar_nodo_k3d.answers.sh) | [cleanup](../cleanup/03_kubernetes/10_lab_agregar_nodo_k3d.cleanup.sh) |
 
 > Los 9 `.answers.sh` fueron ejecutados de punta a punta en un clúster k3d con K3s
 > `v1.35.5+k3s1`. Los 9 cleanups también fueron probados dos veces consecutivas para
@@ -94,6 +95,11 @@ bash cleanup/01_git/03_stash_worktree_flujo_paralelo.cleanup.sh
 | # | Script | Solución | Respuesta | Cleanup |
 |---|---|---|---|---|
 | 01 | `01_lab_generar_proyecto_ansible_debian.sh` | [01_lab_generar_proyecto_ansible_debian.md](05_ansible/01_lab_generar_proyecto_ansible_debian.md) | [answers](05_ansible/01_lab_generar_proyecto_ansible_debian.answers.sh) | [cleanup](../cleanup/05_ansible/01_lab_generar_proyecto_ansible_debian.cleanup.sh) |
+| 02 | `02_lab_blocks_rescue_y_always.sh` | [02_lab_blocks_rescue_y_always.md](05_ansible/02_lab_blocks_rescue_y_always.md) | [answers](05_ansible/02_lab_blocks_rescue_y_always.answers.sh) | [cleanup](../cleanup/05_ansible/02_lab_blocks_rescue_y_always.cleanup.sh) |
+| 03 | `03_lab_construir_un_role_con_galaxy.sh` | [03_lab_construir_un_role_con_galaxy.md](05_ansible/03_lab_construir_un_role_con_galaxy.md) | [answers](05_ansible/03_lab_construir_un_role_con_galaxy.answers.sh) | [cleanup](../cleanup/05_ansible/03_lab_construir_un_role_con_galaxy.cleanup.sh) |
+| 04 | `04_lab_variables_precedencia_y_registradas.sh` | [04_lab_variables_precedencia_y_registradas.md](05_ansible/04_lab_variables_precedencia_y_registradas.md) | [answers](05_ansible/04_lab_variables_precedencia_y_registradas.answers.sh) | [cleanup](../cleanup/05_ansible/04_lab_variables_precedencia_y_registradas.cleanup.sh) |
+| 05 | `05_lab_check_diff_y_modo_seguro.sh` | [05_lab_check_diff_y_modo_seguro.md](05_ansible/05_lab_check_diff_y_modo_seguro.md) | [answers](05_ansible/05_lab_check_diff_y_modo_seguro.answers.sh) | [cleanup](../cleanup/05_ansible/05_lab_check_diff_y_modo_seguro.cleanup.sh) |
+| 06 | `06_lab_serial_rolling_y_estrategias.sh` | [06_lab_serial_rolling_y_estrategias.md](05_ansible/06_lab_serial_rolling_y_estrategias.md) | [answers](05_ansible/06_lab_serial_rolling_y_estrategias.answers.sh) | [cleanup](../cleanup/05_ansible/06_lab_serial_rolling_y_estrategias.cleanup.sh) |
 
 > El `.answers.sh` fue ejecutado de punta a punta con `REQUIRE_ANSIBLE_LINT=1`
 > (lint `production` 0 fallas). El generador instala `ansible-core`,
