@@ -7,13 +7,25 @@ ascii-cinema) y `cleanup/` (borra sólo lo del ejercicio). Todo corre sobre
 
 ## Índice de Scripts Generadores
 
-### 1. Git Mastery (`01/`)
-* `01_setup_conflictos_rebase.sh`: Genera un conflicto real en `database.py` entre pool de conexiones y timeouts, más un commit `wip:` para limpiar con `git rebase -i`.
-* `02_rescate_reflog_y_hooks.sh`: Simula pérdida de código tras `git reset --hard` para rescatar con `git reflog` e instala un `pre-commit` hook que bloquea secretos.
-* `03_stash_worktree_flujo_paralelo.sh`: Flujo paralelo con `git stash` y `git worktree`, sin perder trabajo en curso.
-* `04_cherry_pick_revert_integracion.sh`: Llevar un commit puntual a otra rama con `cherry-pick` y deshacer un cambio ya publicado con `revert`.
-* `05_bisect_regresion_y_versionado.sh`: Encontrar con `git bisect` el commit que introdujo una regresión y etiquetar versiones.
-* `06_remoto_rebase_y_force_with_lease.sh`: Rebase sobre un remoto compartido y push seguro con `--force-with-lease`.
+### 1. Git y Gitea Local desde Cero (`01/`)
+
+Bloques 01 a 05 del curso más un ejercicio de integración. Los seis primeros
+labs son progresivos: de `git --version` y `git config` hasta publicar por
+Pull Request con CI corriendo en el Gitea local del curso. Los seis siguientes
+(07 a 12) son los ejercicios de maestría de siempre.
+
+* `01_fundamentos_git_y_configuracion.sh`: Qué es Git y su modelo distribuido, versión e instalación, identidad global en un HOME aislado, alias (`st`, `lg`, `tree`), `git init`, primer commit y `git status`/`git diff` sin commits.
+* `02_ciclo_local_staging_diff_gitignore.sh`: Las tres áreas de trabajo, `git status -s`, staging selectivo con `git restore --staged`, commits atómicos con convención (`feat`/`fix`/`docs`) y un `.gitignore` que excluye `.env`, `node_modules/`, `dist/` y `*.log` pero conserva `importante.log`.
+* `03_historial_amend_reset_revert_reflog_tag.sh`: `git commit --amend` (archivo olvidado y typo), `git restore`, los tres modos de `git reset`, `git revert` sin reescribir historia, rescate con `git reflog` y tag anotado `v1.0.0`.
+* `04_ramas_merge_conflictos_stash_rebase.sh`: `git switch` y renombre de ramas, fast-forward vs three-way, conflicto real en `routes.js` resuelto en 4 pasos, `git stash`, `git rebase`, `git cherry-pick` y mantenimiento con `branch -d/-D` y `clean`.
+* `05_gitea_local_despliegue_y_remote.sh`: Stack Gitea del curso (`:3000` / SSH `:2222`), autenticación por token y por clave SSH, `git remote add origin`, `push -u`, clon de un segundo desarrollador, flujo `push`/`fetch`/`pull`, publicación de tags y `fetch --prune`.
+* `06_integracion_pr_proteccion_y_actions.sh`: Workflow `.gitea/workflows/ci.yml` con `builtin:checkout` en el runner local, protección de `main` por API (`enable_push:false`), push directo rechazado, Pull Request y merge por API y runs de Actions en verde.
+* `07_setup_conflictos_rebase.sh`: Genera un conflicto real en `database.py` entre pool de conexiones y timeouts, más un commit `wip:` para limpiar con `git rebase -i`.
+* `08_rescate_reflog_y_hooks.sh`: Simula pérdida de código tras `git reset --hard` para rescatar con `git reflog` e instala un `pre-commit` hook que bloquea secretos.
+* `09_stash_worktree_flujo_paralelo.sh`: Flujo paralelo con `git stash` y `git worktree`, sin perder trabajo en curso.
+* `10_cherry_pick_revert_integracion.sh`: Llevar un commit puntual a otra rama con `cherry-pick` y deshacer un cambio ya publicado con `revert`.
+* `11_bisect_regresion_y_versionado.sh`: Encontrar con `git bisect` el commit que introdujo una regresión y etiquetar versiones.
+* `12_remoto_rebase_y_force_with_lease.sh`: Rebase sobre un remoto compartido y push seguro con `--force-with-lease`.
 
 ### 2. Docker & Compose (`02/`)
 * `01_lab_volumenes_y_persistencia.sh`: Práctica de volúmenes nombrados, *bind mounts* de inicialización SQL, destrucción de contenedor sin pérdida de datos y `mariadb-dump`.

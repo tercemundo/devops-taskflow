@@ -4,7 +4,7 @@
 # ============================================================================
 #
 # Uso:
-#   bash scripts/record-lab.sh 01 01_setup_conflictos_rebase
+#   bash scripts/record-lab.sh 01 07_setup_conflictos_rebase
 #   bash scripts/record-lab.sh 03 06_lab_requests_limits_y_qos
 #
 # Qué hace, en orden:

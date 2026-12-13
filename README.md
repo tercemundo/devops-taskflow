@@ -105,7 +105,7 @@ está, no la reinstala.
 
 | # | Módulo | Labs | Tema |
 |---|---|---|---|
-| 01 | `01/` | 6 | Git: conflictos, reflog, stash, bisect, force-with-lease |
+| 01 | `01/` | 12 | Git desde cero + Gitea local: config, staging, historial, ramas, remotos, PR y Actions; luego conflictos, reflog, stash, bisect, force-with-lease |
 | 02 | `02/` | 9 | Imágenes, volúmenes, redes, registry, healthchecks |
 | 03 | `03/` | 9 | Pods, probes, QoS, taints, affinity, Services, StatefulSet |
 | 04 | `04/` | 7 | Gitea Actions: CI, registry, runners, supply chain |

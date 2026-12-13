@@ -20,7 +20,10 @@ services:
       GITEA__log__LEVEL: Info
     ports:
       - "127.0.0.1:3000:3000"
-      - "127.0.0.1:2222:2222"
+      # sshd del contenedor escucha en 22; el host lo publica en 2222 para no
+      # chocar con el sshd de la máquina (GITEA__server__SSH_PORT sólo cambia
+      # el puerto que Gitea muestra en las URLs de clonado).
+      - "127.0.0.1:2222:22"
     volumes:
       - taskflow-gitea-data:/data
     networks:
@@ -45,6 +48,10 @@ services:
       GITEA_INSTANCE_URL: http://gitea:3000
       GITEA_RUNNER_REGISTRATION_TOKEN: "${GITEA_RUNNER_REGISTRATION_TOKEN}"
       GITEA_RUNNER_NAME: taskflow-docker-01
+      # Los jobs usan la imagen oficial del runner (ya descargada en el DinD).
+      # Ojo con cambiarla por una imagen mínima: si trae git < 2.31 el
+      # builtin:checkout de Gitea no puede inyectar credenciales y el clone
+      # falla con "could not read Username".
       GITEA_RUNNER_LABELS: "ubuntu-latest:docker://docker.gitea.com/runner-images:ubuntu-latest,linux:docker://docker.gitea.com/runner-images:ubuntu-latest,lab-host:host"
       GITEA_MAX_REG_ATTEMPTS: "60"
     volumes:

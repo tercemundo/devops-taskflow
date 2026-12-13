@@ -20,26 +20,26 @@ Los nueve módulos (`01` a `09`) usan este esquema.
 
 ```bash
 # 1) generar el escenario
-bash 01/scripts/03_stash_worktree_flujo_paralelo.sh
+bash 01/scripts/09_stash_worktree_flujo_paralelo.sh
 
 # 2) resolver a mano siguiendo el .md, o ver la respuesta completa:
-bash 01/soluciones/03_stash_worktree_flujo_paralelo.answers.sh
+bash 01/soluciones/09_stash_worktree_flujo_paralelo.answers.sh
 
 # 3) limpiar cuando terminás
-bash 01/cleanup/03_stash_worktree_flujo_paralelo.cleanup.sh
+bash 01/cleanup/09_stash_worktree_flujo_paralelo.cleanup.sh
 ```
 
 Cada solución tiene además su **ascii-cinema**: la corrida completa grabada con
 asciinema, en `<mod>/soluciones/<lab>.cast`.
 
 ```bash
-~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 01/soluciones/03_stash_worktree_flujo_paralelo.cast
+~/devops-taskflow-tools/venvs/asciinema/bin/asciinema play 01/soluciones/09_stash_worktree_flujo_paralelo.cast
 ```
 
 Para regenerarlo:
 
 ```bash
-bash scripts/record-lab.sh 01 03_stash_worktree_flujo_paralelo
+bash scripts/record-lab.sh 01 09_stash_worktree_flujo_paralelo
 ```
 
 > Los `.answers.sh` son no interactivos y terminan con un checklist de verificaciones
@@ -48,16 +48,27 @@ bash scripts/record-lab.sh 01 03_stash_worktree_flujo_paralelo
 ## Índice
 
 
-### 1. Git Mastery — `01/scripts/`
+### 1. Git y Gitea Local desde Cero — `01/scripts/`
+
+Los ejercicios 01 a 06 cubren los cinco bloques del curso (fundamentos,
+ciclo local, historial, ramas y Gitea local) más un lab de integración con
+Pull Requests, rama protegida y CI en Gitea Actions. Los ejercicios 07 a 12
+son los labs de maestría anteriores.
 
 | # | Script | Solución | Respuesta | Cleanup | Grabación |
 |---|---|---|---|---|---|
-| 01 | `01_setup_conflictos_rebase.sh` | [01_setup_conflictos_rebase.md](../01/soluciones/01_setup_conflictos_rebase.md) | [answers](../01/soluciones/01_setup_conflictos_rebase.answers.sh) | [cleanup](../01/cleanup/01_setup_conflictos_rebase.cleanup.sh) | [🎬](../01/soluciones/01_setup_conflictos_rebase.cast) |
-| 02 | `02_rescate_reflog_y_hooks.sh` | [02_rescate_reflog_y_hooks.md](../01/soluciones/02_rescate_reflog_y_hooks.md) | [answers](../01/soluciones/02_rescate_reflog_y_hooks.answers.sh) | [cleanup](../01/cleanup/02_rescate_reflog_y_hooks.cleanup.sh) | [🎬](../01/soluciones/02_rescate_reflog_y_hooks.cast) |
-| 03 | `03_stash_worktree_flujo_paralelo.sh` | [03_stash_worktree_flujo_paralelo.md](../01/soluciones/03_stash_worktree_flujo_paralelo.md) | [answers](../01/soluciones/03_stash_worktree_flujo_paralelo.answers.sh) | [cleanup](../01/cleanup/03_stash_worktree_flujo_paralelo.cleanup.sh) | [🎬](../01/soluciones/03_stash_worktree_flujo_paralelo.cast) |
-| 04 | `04_cherry_pick_revert_integracion.sh` | [04_cherry_pick_revert_integracion.md](../01/soluciones/04_cherry_pick_revert_integracion.md) | [answers](../01/soluciones/04_cherry_pick_revert_integracion.answers.sh) | [cleanup](../01/cleanup/04_cherry_pick_revert_integracion.cleanup.sh) | [🎬](../01/soluciones/04_cherry_pick_revert_integracion.cast) |
-| 05 | `05_bisect_regresion_y_versionado.sh` | [05_bisect_regresion_y_versionado.md](../01/soluciones/05_bisect_regresion_y_versionado.md) | [answers](../01/soluciones/05_bisect_regresion_y_versionado.answers.sh) | [cleanup](../01/cleanup/05_bisect_regresion_y_versionado.cleanup.sh) | [🎬](../01/soluciones/05_bisect_regresion_y_versionado.cast) |
-| 06 | `06_remoto_rebase_y_force_with_lease.sh` | [06_remoto_rebase_y_force_with_lease.md](../01/soluciones/06_remoto_rebase_y_force_with_lease.md) | [answers](../01/soluciones/06_remoto_rebase_y_force_with_lease.answers.sh) | [cleanup](../01/cleanup/06_remoto_rebase_y_force_with_lease.cleanup.sh) | [🎬](../01/soluciones/06_remoto_rebase_y_force_with_lease.cast) |
+| 01 | `01_fundamentos_git_y_configuracion.sh` | [01_fundamentos_git_y_configuracion.md](../01/soluciones/01_fundamentos_git_y_configuracion.md) | [answers](../01/soluciones/01_fundamentos_git_y_configuracion.answers.sh) | [cleanup](../01/cleanup/01_fundamentos_git_y_configuracion.cleanup.sh) | [🎬](../01/soluciones/01_fundamentos_git_y_configuracion.cast) |
+| 02 | `02_ciclo_local_staging_diff_gitignore.sh` | [02_ciclo_local_staging_diff_gitignore.md](../01/soluciones/02_ciclo_local_staging_diff_gitignore.md) | [answers](../01/soluciones/02_ciclo_local_staging_diff_gitignore.answers.sh) | [cleanup](../01/cleanup/02_ciclo_local_staging_diff_gitignore.cleanup.sh) | [🎬](../01/soluciones/02_ciclo_local_staging_diff_gitignore.cast) |
+| 03 | `03_historial_amend_reset_revert_reflog_tag.sh` | [03_historial_amend_reset_revert_reflog_tag.md](../01/soluciones/03_historial_amend_reset_revert_reflog_tag.md) | [answers](../01/soluciones/03_historial_amend_reset_revert_reflog_tag.answers.sh) | [cleanup](../01/cleanup/03_historial_amend_reset_revert_reflog_tag.cleanup.sh) | [🎬](../01/soluciones/03_historial_amend_reset_revert_reflog_tag.cast) |
+| 04 | `04_ramas_merge_conflictos_stash_rebase.sh` | [04_ramas_merge_conflictos_stash_rebase.md](../01/soluciones/04_ramas_merge_conflictos_stash_rebase.md) | [answers](../01/soluciones/04_ramas_merge_conflictos_stash_rebase.answers.sh) | [cleanup](../01/cleanup/04_ramas_merge_conflictos_stash_rebase.cleanup.sh) | [🎬](../01/soluciones/04_ramas_merge_conflictos_stash_rebase.cast) |
+| 05 | `05_gitea_local_despliegue_y_remote.sh` | [05_gitea_local_despliegue_y_remote.md](../01/soluciones/05_gitea_local_despliegue_y_remote.md) | [answers](../01/soluciones/05_gitea_local_despliegue_y_remote.answers.sh) | [cleanup](../01/cleanup/05_gitea_local_despliegue_y_remote.cleanup.sh) | [🎬](../01/soluciones/05_gitea_local_despliegue_y_remote.cast) |
+| 06 | `06_integracion_pr_proteccion_y_actions.sh` | [06_integracion_pr_proteccion_y_actions.md](../01/soluciones/06_integracion_pr_proteccion_y_actions.md) | [answers](../01/soluciones/06_integracion_pr_proteccion_y_actions.answers.sh) | [cleanup](../01/cleanup/06_integracion_pr_proteccion_y_actions.cleanup.sh) | [🎬](../01/soluciones/06_integracion_pr_proteccion_y_actions.cast) |
+| 07 | `07_setup_conflictos_rebase.sh` | [07_setup_conflictos_rebase.md](../01/soluciones/07_setup_conflictos_rebase.md) | [answers](../01/soluciones/07_setup_conflictos_rebase.answers.sh) | [cleanup](../01/cleanup/07_setup_conflictos_rebase.cleanup.sh) | [🎬](../01/soluciones/07_setup_conflictos_rebase.cast) |
+| 08 | `08_rescate_reflog_y_hooks.sh` | [08_rescate_reflog_y_hooks.md](../01/soluciones/08_rescate_reflog_y_hooks.md) | [answers](../01/soluciones/08_rescate_reflog_y_hooks.answers.sh) | [cleanup](../01/cleanup/08_rescate_reflog_y_hooks.cleanup.sh) | [🎬](../01/soluciones/08_rescate_reflog_y_hooks.cast) |
+| 09 | `09_stash_worktree_flujo_paralelo.sh` | [09_stash_worktree_flujo_paralelo.md](../01/soluciones/09_stash_worktree_flujo_paralelo.md) | [answers](../01/soluciones/09_stash_worktree_flujo_paralelo.answers.sh) | [cleanup](../01/cleanup/09_stash_worktree_flujo_paralelo.cleanup.sh) | [🎬](../01/soluciones/09_stash_worktree_flujo_paralelo.cast) |
+| 10 | `10_cherry_pick_revert_integracion.sh` | [10_cherry_pick_revert_integracion.md](../01/soluciones/10_cherry_pick_revert_integracion.md) | [answers](../01/soluciones/10_cherry_pick_revert_integracion.answers.sh) | [cleanup](../01/cleanup/10_cherry_pick_revert_integracion.cleanup.sh) | [🎬](../01/soluciones/10_cherry_pick_revert_integracion.cast) |
+| 11 | `11_bisect_regresion_y_versionado.sh` | [11_bisect_regresion_y_versionado.md](../01/soluciones/11_bisect_regresion_y_versionado.md) | [answers](../01/soluciones/11_bisect_regresion_y_versionado.answers.sh) | [cleanup](../01/cleanup/11_bisect_regresion_y_versionado.cleanup.sh) | [🎬](../01/soluciones/11_bisect_regresion_y_versionado.cast) |
+| 12 | `12_remoto_rebase_y_force_with_lease.sh` | [12_remoto_rebase_y_force_with_lease.md](../01/soluciones/12_remoto_rebase_y_force_with_lease.md) | [answers](../01/soluciones/12_remoto_rebase_y_force_with_lease.answers.sh) | [cleanup](../01/cleanup/12_remoto_rebase_y_force_with_lease.cleanup.sh) | [🎬](../01/soluciones/12_remoto_rebase_y_force_with_lease.cast) |
 
 ### 2. Docker & Compose — `02/scripts/`
 
