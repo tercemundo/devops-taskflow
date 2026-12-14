@@ -1,6 +1,6 @@
 # devops-taskflow
 
-Curso práctico de DevOps en Debian 12: **10 módulos, 59 laboratorios**, todos
+Curso práctico de DevOps en Debian 12: **10 módulos, 70 laboratorios**, todos
 ejecutables, con guía, solución verificable y limpieza de los recursos.
 
 El último módulo es un proyecto integrador completo: una aplicación real
@@ -12,7 +12,7 @@ Ingress con Traefik y entrega GitOps con Helm + ArgoCD.
   tiempo si no los sabés antes (locale, módulos acumulativos, inotify).
 - **Instalación:** [`SETUP.md`](SETUP.md) — setup automático, requisitos de RAM
   y disco medidos, y solución de problemas.
-- **Índice de los 59 labs:** [`README_EJERCICIOS.md`](README_EJERCICIOS.md)
+- **Índice de los 70 labs:** [`README_EJERCICIOS.md`](README_EJERCICIOS.md)
 - **Soluciones:** [`soluciones/README.md`](soluciones/README.md)
 
 ---

@@ -1,0 +1,10 @@
+{"version": 2, "width": 100, "height": 32, "timestamp": 1797188566, "idle_time_limit": 2.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "TaskFlow - 02/inicial/02_borrar_imagen_cache"}
+[0.496, "o", "\r\n\u001b[1;36m==> Paso 1 — Verificar que alpine:latest existe\u001b[0m\r\n"]
+[0.672, "o", "alpine:latest 13.1MB\r\n"]
+[1.016, "o", "    \u001b[32mOK:\u001b[0m Imagen presente en cache\r\n"]
+[1.352, "o", "\r\n\u001b[1;36m==> Paso 2 — Borrar por tag\u001b[0m\r\n"]
+[1.816, "o", "    \u001b[32mOK:\u001b[0m docker rmi alpine:latest eliminó el tag\r\n"]
+[2.248, "o", "\r\n\u001b[1;36m==> Paso 3 — Volver a bajar y verificar\u001b[0m\r\n"]
+[2.848, "o", "    \u001b[32mOK:\u001b[0m docker pull re-descarga la imagen\r\n\r\n\u001b[1;36m==> Paso 4 — Borrar por IMAGE ID\u001b[0m\r\n"]
+[3.448, "o", "    \u001b[32mOK:\u001b[0m docker rmi <ID> elimina la imagen\r\n\r\n\u001b[1;36m==> Paso 5 — Prune de imágenes dangling\u001b[0m\r\n"]
+[4.048, "o", "    \u001b[32mOK:\u001b[0m docker image prune -f ejecutado sin error\r\n\r\n\u001b[1;32mRESULTADO: TODAS LAS VERIFICACIONES PASARON\u001b[0m\r\n"]

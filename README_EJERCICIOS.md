@@ -48,6 +48,13 @@ Pull Request con CI corriendo en el Gitea local del curso. Los seis siguientes
 * `07_lab_nodes_affinity_y_drain.sh`: `nodeSelector`, distribución con `topologySpreadConstraints`, `cordon`/`drain` selectivo y recreación de Pods en otro nodo.
 * `08_lab_services_y_networkpolicy.sh`: Service ClusterIP y políticas de red `default-deny` con una excepción por labels para un cliente permitido.
 * `09_lab_mariadb_statefulset_y_pvc.sh`: MariaDB con `StatefulSet`, Service headless y `PersistentVolumeClaim`; persistencia de datos al recrear el Pod.
+* `10_lab_pods_basicos.sh`: Namespace declarativo, Pod suelto, inspección con `get -o wide`/`describe`, aislamiento por namespace y **mortalidad**: borrado un Pod sin controlador, nadie lo reemplaza.
+* `11_lab_ciclo_de_vida_pod.sh`: Fases del Pod (`Succeeded`, `Failed`, `CrashLoopBackOff`), `restartPolicy` inmutable, `Last State` y `kubectl logs --previous`.
+* `12_lab_viaje_del_pod_events_y_logs.sh`: El viaje `Scheduled → Pulling → Pulled → Created → Started` en eventos, troubleshooting de `ErrImagePull`/`ImagePullBackOff` y corrección con `kubectl set image`.
+* `13_lab_pod_vs_deployment_selfhealing.sh`: Jerarquía `Deployment → ReplicaSet → Pod`, auto-reparación al borrar Pods, contraste con el Pod suelto y escalado sin crear un ReplicaSet nuevo.
+* `14_lab_hpa_carga_simulada.sh`: HPA `autoscaling/v2` (min 1 / max 5, target 50% CPU) sobre `hpa-example`, métricas con metrics-server y escalamiento real con carga de BusyBox (desafío 01 del capítulo).
+* `15_lab_statefulset_identidad_y_dns.sh`: StatefulSet con Service headless, identidad estable por ordinal, DNS por réplica (`web-sts-N.web-headless`), PVC por réplica con `volumeClaimTemplates` y borrado en orden inverso (desafío 04 del capítulo).
+* `16_lab_daemonset_agente_por_nodo.sh`: DaemonSet con `hostPath`, heartbeat por nodo, downward API (`spec.nodeName`, `status.hostIP`), `tolerations` para el nodo control-plane y borrado del DS dejando el archivo como evidencia (desafío 05 del capítulo).
 
 ### 4. Gitea Actions / CI-CD (`04/`)
 * `00_setup_gitea_local.sh`: Stack local con Gitea 28.4.0, runner 5-dind aislado, red dedicada y credenciales ficticias fuera del repo.

@@ -1,0 +1,9 @@
+{"version": 2, "width": 100, "height": 32, "timestamp": 1797188559, "idle_time_limit": 2.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "TaskFlow - 02/inicial/01_buscar_bajar_medir_imagen"}
+[0.44, "o", "\r\n\u001b[1;36m==> Paso 1 — Buscar imagen en Docker Hub\u001b[0m\r\n"]
+[0.768, "o", "alpine [OK]\r\nalpine/git \r\nalpine/socat \r\n"]
+[1.368, "o", "    \u001b[32mOK:\u001b[0m docker search devuelve resultados\r\n\r\n\u001b[1;36m==> Paso 2 — Bajar imagen alpine:latest\u001b[0m\r\n"]
+[1.968, "o", "    \u001b[32mOK:\u001b[0m docker pull alpine:latest OK\r\n\r\n\u001b[1;36m==> Paso 3 — Medir tamaño\u001b[0m\r\n"]
+[2.392, "o", "  Tamaño legible: 13.1MB\r\n  Tamaño bytes:   3880935\r\n"]
+[2.992, "o", "    \u001b[32mOK:\u001b[0m Imagen tiene tamaño > 0\r\n\r\n\u001b[1;36m==> Paso 4 — Probar que funciona\u001b[0m\r\n"]
+[3.592, "o", "    \u001b[32mOK:\u001b[0m docker run --rm alpine echo OK\r\n\r\n\u001b[1;36m==> Paso 5 — Comparar con busybox (opcional)\u001b[0m\r\n"]
+[4.192, "o", "  busybox:latest tamaño: 6.81MB\r\n    \u001b[32mOK:\u001b[0m Comparación completada\r\n\r\n\u001b[1;32mRESULTADO: TODAS LAS VERIFICACIONES PASARON\u001b[0m\r\n"]
