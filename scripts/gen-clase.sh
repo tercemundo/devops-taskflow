@@ -26,9 +26,10 @@ done
 [[ -n "$MOD" ]] || { echo "ERROR: no encuentro $LAB.sh en ningún módulo" >&2; exit 1; }
 VOICE="${VOICE:-es-AR-TomasNeural}"
 WORK="/tmp/lab-clase/$LAB"
-# El guion puede vivir en <mod>/soluciones/ (módulo 01) o <mod>/locucion/
+# El guion puede vivir en <mod>/locucion/ (convención nueva) o
+# <mod>/soluciones/ (módulo 01); tiene prioridad el de locucion/
 GUION=""
-for g in "$REPO/$MOD/soluciones/$LAB.guion.md" "$REPO/$MOD/locucion/$LAB.guion.md"; do
+for g in "$REPO/$MOD/locucion/$LAB.guion.md" "$REPO/$MOD/soluciones/$LAB.guion.md"; do
   [[ -f "$g" ]] && GUION="$g" && break
 done
 OUT="$REPO/$MOD/locucion/$LAB.mp4"
