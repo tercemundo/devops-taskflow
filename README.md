@@ -1,6 +1,6 @@
 # devops-taskflow
 
-Curso práctico de DevOps en Debian 12: **10 módulos, 70 laboratorios**, todos
+Curso práctico de DevOps en Debian 12: **9 módulos, 70 laboratorios**, todos
 ejecutables, con guía, solución verificable y limpieza de los recursos.
 
 El último módulo es un proyecto integrador completo: una aplicación real
@@ -107,7 +107,7 @@ está, no la reinstala.
 |---|---|---|---|
 | 01 | `01/` | 12 | Git desde cero + Gitea local: config, staging, historial, ramas, remotos, PR y Actions; luego conflictos, reflog, stash, bisect, force-with-lease |
 | 02 | `02/` | 9 | Imágenes, volúmenes, redes, registry, healthchecks |
-| 03 | `03/` | 9 | Pods, probes, QoS, taints, affinity, Services, StatefulSet |
+| 03 | `03/` | 16 | Pods, ciclo de vida, events, self-healing, HPA, StatefulSet, DaemonSet, probes, QoS, taints, affinity, Services |
 | 04 | `04/` | 7 | Gitea Actions: CI, registry, runners, supply chain |
 | 05 | `05/` | 7 | Terraform + Ansible: estado, módulos, roles, vault, hardening |
 | 06 | `06/` | 5 | Charts, hooks, values schema, ArgoCD, ApplicationSet |
