@@ -26,7 +26,11 @@ done
 [[ -n "$MOD" ]] || { echo "ERROR: no encuentro $LAB.sh en ningún módulo" >&2; exit 1; }
 VOICE="${VOICE:-es-AR-TomasNeural}"
 WORK="/tmp/lab-clase/$LAB"
-GUION="$REPO/$MOD/soluciones/$LAB.guion.md"
+# El guion puede vivir en <mod>/soluciones/ (módulo 01) o <mod>/locucion/
+GUION=""
+for g in "$REPO/$MOD/soluciones/$LAB.guion.md" "$REPO/$MOD/locucion/$LAB.guion.md"; do
+  [[ -f "$g" ]] && GUION="$g" && break
+done
 OUT="$REPO/$MOD/locucion/$LAB.mp4"
 DEMO="$SCRIPT_DIR/demo-clase.sh"
 ASCIINEMA="${ASCIINEMA:-$HOME/devops-taskflow-tools/venvs/asciinema/bin/asciinema}"
@@ -45,7 +49,7 @@ fi
   echo "       (o apuntá con EDGE_TTS=/ruta/a/edge-tts)" >&2; exit 1; }
 [[ -x "$ASCIINEMA" ]] || { echo "ERROR: no encuentro asciinema en $ASCIINEMA" >&2; exit 1; }
 [[ -x "$AGG" ]] || { echo "ERROR: no encuentro agg en $AGG (ver §7.1 del framework)" >&2; exit 1; }
-[[ -f "$GUION" ]] || { echo "ERROR: falta el guion $GUION" >&2; exit 1; }
+[[ -f "$GUION" ]] || { echo "ERROR: falta el guion de $LAB (en $MOD/soluciones/ o $MOD/locucion/)" >&2; exit 1; }
 [[ -f "$REPO/$MOD/scripts/$LAB.sh" ]] || { echo "ERROR: no existe el lab $LAB" >&2; exit 1; }
 
 mkdir -p "$WORK" "$REPO/$MOD/locucion"
