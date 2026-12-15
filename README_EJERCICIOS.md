@@ -5,9 +5,11 @@ Cada módulo es una carpeta numerada (`01/` … `09/`) con sus tres árboles:
 ascii-cinema) y `cleanup/` (borra sólo lo del ejercicio). Todo corre sobre
 **Debian 12**.
 
+> **Nombres descriptivos:** `01/` Git, `02/` Docker, `03/` Kubernetes, `04/` Gitea Actions, `05/` Terraform + Ansible, `06/` Helm + GitOps, `07/` Vault + External Secrets, `08/` Proyecto Integrador, `09/` Observabilidad.
+
 ## Índice de Scripts Generadores
 
-### 1. Git y Gitea Local desde Cero (`01/`)
+### 1. **Git** — Git y Gitea Local desde Cero (`01/`)
 
 Bloques 01 a 05 del curso más un ejercicio de integración. Los seis primeros
 labs son progresivos: de `git --version` y `git config` hasta publicar por
@@ -27,7 +29,7 @@ Pull Request con CI corriendo en el Gitea local del curso. Los seis siguientes
 * `11_bisect_regresion_y_versionado.sh`: Encontrar con `git bisect` el commit que introdujo una regresión y etiquetar versiones.
 * `12_remoto_rebase_y_force_with_lease.sh`: Rebase sobre un remoto compartido y push seguro con `--force-with-lease`.
 
-### 2. Docker & Compose (`02/`)
+### 2. **Docker** — Docker & Compose (`02/`)
 * `01_lab_volumenes_y_persistencia.sh`: Práctica de volúmenes nombrados, *bind mounts* de inicialización SQL, destrucción de contenedor sin pérdida de datos y `mariadb-dump`.
 * `02_lab_multistage_optimizacion.sh`: Comparativa entre un `Dockerfile.bad` pesado/root y la construcción de un `Dockerfile.good` Multi-Stage con entorno virtual y `USER 1001`.
 * `03_lab_redes_aisladas_compose.sh`: Diagnóstico de *race condition* al arrancar API + MariaDB, aislamiento con `internal: true` y `healthcheck.sh`.
@@ -38,7 +40,7 @@ Pull Request con CI corriendo en el Gitea local del curso. Los seis siguientes
 * `08_lab_healthcheck_restart_y_diagnostico.sh`: `HEALTHCHECK`, políticas de reinicio y diagnóstico de un contenedor enfermo.
 * `09_lab_logs_rotacion_y_stats.sh`: Drivers de log, rotación acotada y `docker stats` para medir consumo real.
 
-### 3. Kubernetes (`03/`)
+### 3. **Kubernetes** — Kubernetes (`03/`)
 * `01_lab_pods_deployments_estrategias.sh`: Inspección de Pods, `RollingUpdate`, simulación de fallo con `rollout undo` y despliegue **Canary** (75% v1 / 25% v2).
 * `02_lab_sondas_probes_y_recursos.sh`: Demostración práctica en vivo de `startupProbe` (arranque lento 15s), `readinessProbe` (quita el Pod del Service sin reiniciar) y `livenessProbe` (reinicia el Pod ante deadlock).
 * `03_lab_configmaps_secrets_y_volumenes.sh`: Creación imperativa de `Secrets`, inyección masiva con `envFrom` y montaje de `ConfigMap` como archivo con recarga en caliente.
@@ -56,7 +58,7 @@ Pull Request con CI corriendo en el Gitea local del curso. Los seis siguientes
 * `15_lab_statefulset_identidad_y_dns.sh`: StatefulSet con Service headless, identidad estable por ordinal, DNS por réplica (`web-sts-N.web-headless`), PVC por réplica con `volumeClaimTemplates` y borrado en orden inverso (desafío 04 del capítulo).
 * `16_lab_daemonset_agente_por_nodo.sh`: DaemonSet con `hostPath`, heartbeat por nodo, downward API (`spec.nodeName`, `status.hostIP`), `tolerations` para el nodo control-plane y borrado del DS dejando el archivo como evidencia (desafío 05 del capítulo).
 
-### 4. Gitea Actions / CI-CD (`04/`)
+### 4. **Gitea Actions** — Gitea Actions / CI-CD (`04/`)
 * `00_setup_gitea_local.sh`: Stack local con Gitea 28.4.0, runner 5-dind aislado, red dedicada y credenciales ficticias fuera del repo.
 * `01_lab_ci_basico_workflows_y_tests.sh`: Workflows `.gitea/workflows`, jobs, steps, triggers, permisos y tests Python.
 * `02_lab_docker_build_y_push_dockerhub.sh`: Build, tags y publicación en Gitea Container Registry, con apéndice comparativo de DockerHub.
@@ -65,7 +67,7 @@ Pull Request con CI corriendo en el Gitea local del curso. Los seis siguientes
 * `05_lab_gh_cli_workflows_secretos_y_variables.sh`: API de Gitea y Tea CLI para repos, runs, variables y secretos ficticios.
 * `06_lab_marketplace_actions_y_supply_chain.sh`: Compatibilidad Gitea/GitHub, acciones locales, `builtin:checkout`, tags versus SHA y permisos mínimos.
 
-### 5. Infrastructure as Code (`05/`)
+### 5. **Terraform + Ansible** — Infrastructure as Code (`05/`)
 Terraform y Ansible conviviendo sobre el mismo clúster.
 * `01_lab_ansible_adhoc_inventario_y_playbook.sh`: Inventario estático, comandos ad-hoc (`ping`/`setup`/`file`), playbook con `assert`/`file`/`copy`/`ping`, idempotencia (`changed=0`) y `ansible-lint` — sin sudo y sin red.
 * `02_lab_terraform_estado_y_provider_kubernetes.sh`: Estado de Terraform, provider de Kubernetes, ciclo `init` → `validate` → `plan` y lectura de un namespace existente con `data` source **sin aplicar nada**.
@@ -75,19 +77,19 @@ Terraform y Ansible conviviendo sobre el mismo clúster.
 * `06_lab_ansible_vault_idempotencia_y_lint.sh`: Variables cifradas con `ansible-vault`, bloques `block`/`rescue`/`always`, idempotencia estricta (`changed=0`) y lint con perfil `production`.
 * `07_lab_generar_proyecto_ansible_debian.sh`: Proyecto completo con roles (`debian_hardening` y `taskflow_deploy`), plantillas Jinja2 con *Ansible Facts*, cifrado con `ansible-vault`, `ansible-lint` e idempotencia (`changed=0`). El hardening (ufw, fail2ban, `PermitRootLogin no`) se saltea con `connection=local`, así que no toca el sistema real.
 
-### 6. Helm y GitOps (`06/`)
+### 6. **Helm + GitOps** — Helm y GitOps (`06/`)
 * `01_lab_helm_chart_lint_template_install_rollback.sh`: Anatomía de un chart (Chart.yaml, values, templates, helpers), `helm lint`, `template` sin instalar, `install`, `upgrade` y `rollback` con historial de revisiones.
 * `02_lab_helm_dependencias_hooks_y_test.sh`: Subcharts locales, `condition` para activarlos, hooks `pre-install`/`post-install`/`pre-delete` y `helm test` como verificación del release.
 * `03_lab_helm_values_schema_y_secretos.sh`: Precedencia de values (`--set` > `-f` > `values.yaml` > subchart), validación con `values.schema.json` y secretos cifrados fuera del chart.
 * `04_lab_gitops_argocd_sync_drift_selfheal.sh`: ArgoCD sin `server`, `Application` con auto-sync, drift manual contra el estado en Git, self-heal y `prune`.
 * `05_lab_gitops_kustomize_applicationset_rollback.sh`: Kustomize con base y overlays `dev`/`prod`, `ApplicationSet`, y rollback por `git revert` en vez de tocar el clúster a mano.
 
-### 7. HashiCorp Vault (`07/`)
+### 7. **Vault + External Secrets** — HashiCorp Vault (`07/`)
 * `01_lab_vault_configuracion_servidor.sh`: `config.hcl` línea por línea, `operator init` (5 shares / threshold 3), desellado por API, motores `kv-v2` independientes, versionado, soft delete/undelete/destroy y métricas.
 * `02_lab_vault_sellado_desellado_rekey.sh`: La barrier (un Vault sellado no entrega nada ni con root token), desellado incremental con share repetida que no suma, **rekey** que invalida las llaves viejas y **auto-unseal** `seal "transit"` contra un segundo Vault.
 * `03_lab_external_secrets_vault.sh`: Vault en Kubernetes y **External Secrets Operator**: `SecretStore`, `ExternalSecret`, rotación automática por `refreshInterval`, fallas por token inválido o Vault sellado, `ClusterSecretStore` y `creationPolicy: Orphan`.
 
-### 8. Proyecto integrador (`08/`)
+### 8. **Proyecto Integrador** — Proyecto integrador (`08/`)
 * `00_setup_entorno_integrador.sh`: Verifica toolchain, clúster k3d con `ingressClass traefik` y registry local; hace **alcanzable el registry desde los nodos** (red `k3d-tf-lab` + `certs.d` HTTP) y comprueba un pull real con `crictl`.
 * `01_lab_ci_gitea_actions.sh`: Workflow de CI en Gitea Actions con tres jobs (backend, audit, frontend), tests reales con pytest, caché y matriz de versiones; el runner ejecuta sobre el repo `taskflow-cicd-08-ci`.
 * `02_lab_build_push_registry.sh`: Build multi-stage de las tres imágenes, **tag inmutable por SHA** (no `latest`), verificación de digest y **pull real** del registry; medición de tamaños y `.dockerignore`.
@@ -95,7 +97,7 @@ Terraform y Ansible conviviendo sobre el mismo clúster.
 * `04_lab_ingress_microservicios.sh`: Ingress con `ingressClassName: traefik`, enrutado por host y por **path** (`/` → frontend, `/audit` → audit-worker) con `Middleware stripPrefix`, verificación de 404 en host ajeno.
 * `05_lab_helm_gitops.sh`: Chart Helm con overlays dev/prod, instalación adoptando recursos vivos (`--take-ownership --force-conflicts`), `rollback`, y entrega por **ArgoCD**: sync, drift y self-heal.
 
-### 9. Observabilidad (`09/`)
+### 9. **Observabilidad** — Observabilidad (`09/`)
 Va al final: es el módulo más pesado y necesita 8 GB de RAM.
 * `01_lab_metricas_prometheus_y_caos.sh`: Instrumentación Python con Counter/Histogram y logs JSON, scraping real, tráfico controlado, PromQL/LogQL y alerta en Alertmanager.
 * `02_lab_servicemonitor_y_descubrimiento.sh`: Descubrimiento de objetivos con `ServiceMonitor`, endpoints, targets activos y métrica `up`.
