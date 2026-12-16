@@ -11,13 +11,15 @@ del framework (guion → voz IA → demo → ascii-cinema → MP4).
 | # | Video | Tema | Duración |
 |---|---|---|---|
 | 08 | `08_lab_terraform_docker_ansible_ssh.mp4` | Terraform crea el contenedor sin SSH, Ansible lo instala por el docker engine y se entra por SSH a escribir `entramos desde docker` | ~2:46 |
+| 09 | `09_lab_terraform_variables_y_propagacion_a_ansible.mp4` | Todo configurable en `iac/lab.tfvars` con `validation`, outputs de Terraform propagados al inventario y al playbook de Ansible, y verificación cruzada tfvars ↔ outputs ↔ archivos ↔ contenedor | ~3:20 |
 
-**Total: 1 video, ~2:46, ~9 MB.**
+**Total: 2 videos, ~6:06, ~17 MB.**
 
 ## Regenerar
 
 ```bash
-bash scripts/gen-clase.sh 08_lab_terraform_docker_ansible_ssh   # este lab
+bash scripts/gen-clase.sh 08_lab_terraform_docker_ansible_ssh            # lab 08
+bash scripts/gen-clase.sh 09_lab_terraform_variables_y_propagacion_a_ansible   # lab 09
 ```
 
 Cada corrida rehace el escenario desde cero, verifica que la respuesta quede
