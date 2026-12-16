@@ -64,7 +64,9 @@ fi
 step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
 step "1/3 Limpieza previa"
-bash "$CLEANUP" >/dev/null 2>&1 || true
+# "si" por stdin: los cleanups nuevos del curso piden confirmación antes de
+# destruir (lab 08). Los que no la piden simplemente ignoran el stdin.
+echo "si" | bash "$CLEANUP" >/dev/null 2>&1 || true
 echo "    escenario limpio"
 
 step "2/3 Generando el escenario"
