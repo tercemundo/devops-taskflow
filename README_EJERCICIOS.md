@@ -41,22 +41,21 @@ Pull Request con CI corriendo en el Gitea local del curso. Los seis siguientes
 * `09_lab_logs_rotacion_y_stats.sh`: Drivers de log, rotación acotada y `docker stats` para medir consumo real.
 
 ### 3. **Kubernetes** — Kubernetes (`03/`)
-* `01_lab_pods_deployments_estrategias.sh`: Inspección de Pods, `RollingUpdate`, simulación de fallo con `rollout undo` y despliegue **Canary** (75% v1 / 25% v2).
-* `02_lab_sondas_probes_y_recursos.sh`: Demostración práctica en vivo de `startupProbe` (arranque lento 15s), `readinessProbe` (quita el Pod del Service sin reiniciar) y `livenessProbe` (reinicia el Pod ante deadlock).
-* `03_lab_configmaps_secrets_y_volumenes.sh`: Creación imperativa de `Secrets`, inyección masiva con `envFrom` y montaje de `ConfigMap` como archivo con recarga en caliente.
-* `04_lab_dryrun_y_manifiestos.sh`: Diferencias entre `--dry-run=client` y `server`, validación sin persistencia, `kubectl diff` y aplicación real de manifiestos.
-* `05_lab_taints_y_tolerations.sh`: Aplicación de un `taint` `NoSchedule` sobre un nodo y comprobación de Pods con y sin `toleration`.
-* `06_lab_requests_limits_y_qos.sh`: Requests y limits de CPU/memoria, clases QoS `Guaranteed`, `Burstable` y `BestEffort`, y fallo `OOMKilled`.
-* `07_lab_nodes_affinity_y_drain.sh`: `nodeSelector`, distribución con `topologySpreadConstraints`, `cordon`/`drain` selectivo y recreación de Pods en otro nodo.
-* `08_lab_services_y_networkpolicy.sh`: Service ClusterIP y políticas de red `default-deny` con una excepción por labels para un cliente permitido.
-* `09_lab_mariadb_statefulset_y_pvc.sh`: MariaDB con `StatefulSet`, Service headless y `PersistentVolumeClaim`; persistencia de datos al recrear el Pod.
-* `10_lab_pods_basicos.sh`: Namespace declarativo, Pod suelto, inspección con `get -o wide`/`describe`, aislamiento por namespace y **mortalidad**: borrado un Pod sin controlador, nadie lo reemplaza.
-* `11_lab_ciclo_de_vida_pod.sh`: Fases del Pod (`Succeeded`, `Failed`, `CrashLoopBackOff`), `restartPolicy` inmutable, `Last State` y `kubectl logs --previous`.
-* `12_lab_viaje_del_pod_events_y_logs.sh`: El viaje `Scheduled → Pulling → Pulled → Created → Started` en eventos, troubleshooting de `ErrImagePull`/`ImagePullBackOff` y corrección con `kubectl set image`.
-* `13_lab_pod_vs_deployment_selfhealing.sh`: Jerarquía `Deployment → ReplicaSet → Pod`, auto-reparación al borrar Pods, contraste con el Pod suelto y escalado sin crear un ReplicaSet nuevo.
-* `14_lab_hpa_carga_simulada.sh`: HPA `autoscaling/v2` (min 1 / max 5, target 50% CPU) sobre `hpa-example`, métricas con metrics-server y escalamiento real con carga de BusyBox (desafío 01 del capítulo).
-* `15_lab_statefulset_identidad_y_dns.sh`: StatefulSet con Service headless, identidad estable por ordinal, DNS por réplica (`web-sts-N.web-headless`), PVC por réplica con `volumeClaimTemplates` y borrado en orden inverso (desafío 04 del capítulo).
-* `16_lab_daemonset_agente_por_nodo.sh`: DaemonSet con `hostPath`, heartbeat por nodo, downward API (`spec.nodeName`, `status.hostIP`), `tolerations` para el nodo control-plane y borrado del DS dejando el archivo como evidencia (desafío 05 del capítulo).
+* `01_lab_pod_basico_nginx.sh`: Qué es un Pod, crear uno con nginx, inspección básica (get, describe, logs, exec) y mortalidad: borrar el Pod y ver que no vuelve.
+* `02_lab_pods_basicos.sh`: Namespace declarativo, Pod suelto, inspección con `get -o wide`/`describe`, aislamiento por namespace y **mortalidad**: borrado un Pod sin controlador, nadie lo reemplaza.
+* `03_lab_ciclo_de_vida_pod.sh`: Fases del Pod (`Succeeded`, `Failed`, `CrashLoopBackOff`), `restartPolicy` inmutable, `Last State` y `kubectl logs --previous`.
+* `04_lab_viaje_del_pod_events_y_logs.sh`: El viaje `Scheduled → Pulling → Pulled → Created → Started` en eventos, troubleshooting de `ErrImagePull`/`ImagePullBackOff` y corrección con `kubectl set image`.
+* `05_lab_pod_vs_deployment_selfhealing.sh`: Jerarquía `Deployment → ReplicaSet → Pod`, auto-reparación al borrar Pods, contraste con el Pod suelto y escalado sin crear un ReplicaSet nuevo.
+* `06_lab_dryrun_y_manifiestos.sh`: Diferencias entre `--dry-run=client` y `server`, validación sin persistencia, `kubectl diff` y aplicación real de manifiestos.
+* `07_lab_configmaps_secrets_y_volumenes.sh`: Creación imperativa de `Secrets`, inyección masiva con `envFrom` y montaje de `ConfigMap` como archivo con recarga en caliente.
+* `08_lab_taints_y_tolerations.sh`: Aplicación de un `taint` `NoSchedule` sobre un nodo y comprobación de Pods con y sin `toleration`.
+* `09_lab_requests_limits_y_qos.sh`: Requests y limits de CPU/memoria, clases QoS `Guaranteed`, `Burstable` y `BestEffort`, y fallo `OOMKilled`.
+* `10_lab_nodes_affinity_y_drain.sh`: `nodeSelector`, distribución con `topologySpreadConstraints`, `cordon`/`drain` selectivo y recreación de Pods en otro nodo.
+* `11_lab_services_y_networkpolicy.sh`: Service ClusterIP y políticas de red `default-deny` con una excepción por labels para un cliente permitido.
+* `12_lab_mariadb_statefulset_y_pvc.sh`: MariaDB con `StatefulSet`, Service headless y `PersistentVolumeClaim`; persistencia de datos al recrear el Pod. Incluye diagnóstico de errores de binding PV/PVC (paths, selectores, capacidad, modos de acceso, SELinux/AppArmor).
+* `13_lab_hpa_carga_simulada.sh`: HPA `autoscaling/v2` (min 1 / max 5, target 50% CPU) sobre `hpa-example`, métricas con metrics-server y escalamiento real con carga de BusyBox.
+* `14_lab_statefulset_identidad_y_dns.sh`: StatefulSet con Service headless, identidad estable por ordinal, DNS por réplica (`web-sts-N.web-headless`), PVC por réplica con `volumeClaimTemplates` y borrado en orden inverso.
+* `15_lab_daemonset_agente_por_nodo.sh`: DaemonSet con `hostPath`, heartbeat por nodo, downward API (`spec.nodeName`, `status.hostIP`), `tolerations` para el nodo control-plane y borrado del DS dejando el archivo como evidencia.
 
 ### 4. **Gitea Actions** — Gitea Actions / CI-CD (`04/`)
 * `00_setup_gitea_local.sh`: Stack local con Gitea 28.4.0, runner 5-dind aislado, red dedicada y credenciales ficticias fuera del repo.
@@ -78,6 +77,7 @@ Terraform y Ansible conviviendo sobre el mismo clúster.
 * `07_lab_generar_proyecto_ansible_debian.sh`: Proyecto completo con roles (`debian_hardening` y `taskflow_deploy`), plantillas Jinja2 con *Ansible Facts*, cifrado con `ansible-vault`, `ansible-lint` e idempotencia (`changed=0`). El hardening (ufw, fail2ban, `PermitRootLogin no`) se saltea con `connection=local`, así que no toca el sistema real.
 * `08_lab_terraform_docker_ansible_ssh.sh`: Integración completa **Terraform → Docker → Ansible → SSH**: `kreuzwerker/docker` crea un contenedor `python:3.12-slim` **sin ssh**, Ansible entra por `community.docker.docker` (`docker exec`) para instalar `openssh-server`, crear el usuario, copiar la clave con `ansible.posix.authorized_key` y arrancar `sshd` a mano (no hay systemd), y desde el host se entra por SSH al puerto publicado para escribir `entramos desde docker` en `/tmp/mensaje`. Idempotencia (`changed=0`) y `terraform destroy` en el cleanup.
 * `09_lab_terraform_variables_y_propagacion_a_ansible.sh`: La misma integración **parametrizada por fichero de variables**: `iac/lab.tfvars` es el único sitio editable (nombre, imagen, puerto, bind, usuario, mensaje y labels), cada variable declara tipo, descripción y `validation` (prohíbe `0.0.0.0` y puertos < 1024), y los `output` de Terraform se **propagan** al inventario y al playbook de Ansible que finalmente configuran el contenedor. Verificación de que tfvars, outputs, archivos y contenedor real dicen lo mismo.
+* `10_lab_iac_gitea_actions_pipeline.sh`: El mismo ejercicio como **pipeline en Gitea Actions**: `workflow_dispatch`, toolchain efímero (terraform + ansible), plan/apply con `-var-file`, propagación de outputs a inventory.yml, ansible×2 (changed=5 → changed=0), SSH con clave del job, destroy `always()`, y repo remoto creado/borrado opt-in. Inducción a pipelines de IaC reales.
 
 ### 6. **Helm + GitOps** — Helm y GitOps (`06/`)
 * `01_lab_helm_chart_lint_template_install_rollback.sh`: Anatomía de un chart (Chart.yaml, values, templates, helpers), `helm lint`, `template` sin instalar, `install`, `upgrade` y `rollback` con historial de revisiones.
