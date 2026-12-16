@@ -254,4 +254,4 @@ fi
 
 step "Resultado"
 ok "Terraform creó el contenedor, Ansible instaló SSH por docker y la entrada por SSH escribió el mensaje"
-printf '\nRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\n'
+printf '\nRESULTADO: TODAS LAS VERIFICACIONES PASARON\n'

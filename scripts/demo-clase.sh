@@ -48,7 +48,10 @@ run bash "$ANS"
 pau
 
 step "Limpieza del escenario"
-run bash "$CLN"
+show "bash $CLN"
+# "si" por stdin: los cleanups nuevos del curso piden confirmación antes de
+# destruir (lab 08). Los que no la piden ignoran el stdin sin efecto.
+echo "si" | bash "$CLN"
 pau
 
 log "fin"
