@@ -81,6 +81,7 @@ Terraform y Ansible conviviendo sobre el mismo clúster.
 * `11_lab_iac_gitea_actions_k8s_nginx.sh`: **Pipeline en Gitea Actions con Terraform + Ansible → k8s**: Terraform (kubernetes provider) crea namespace + deployment nginx + service NodePort en k3d, `propagar.sh` escribe outputs a `$GITHUB_ENV`, Ansible espera el Deployment y escribe `index.html` ("hola mundo desde iac con cicd!") via `kubectl exec`, verificación del mensaje en el pod, destroy `always()` y barrido por label. Toolchain efímero (terraform + kubectl + ansible + colecciones k8s) y kubeconfig ajustado al gateway del runner.
 
 ### 6. **Helm + GitOps** — Helm y GitOps (`06/`)
+* `00_helm_intro_y_repo.sh`: **Intro a Helm**: qué es, parametrización básica, precedencia de values (defaults < `-f` < `--set`), chart mínimo con errores a corregir, empaquetado, push/pull al registry **OCI de Gitea** (`--plain-http`).
 * `01_lab_helm_chart_lint_template_install_rollback.sh`: Anatomía de un chart (Chart.yaml, values, templates, helpers), `helm lint`, `template` sin instalar, `install`, `upgrade` y `rollback` con historial de revisiones.
 * `02_lab_helm_dependencias_hooks_y_test.sh`: Subcharts locales, `condition` para activarlos, hooks `pre-install`/`post-install`/`pre-delete` y `helm test` como verificación del release.
 * `03_lab_helm_values_schema_y_secretos.sh`: Precedencia de values (`--set` > `-f` > `values.yaml` > subchart), validación con `values.schema.json` y secretos cifrados fuera del chart.
