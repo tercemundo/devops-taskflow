@@ -190,3 +190,4 @@ if (( fail )); then
   printf '\033[31mRESULTADO: hubo fallas\033[0m\n'; exit 1
 fi
 printf '\033[32mRESULTADO: todas las verificaciones OK\033[0m\n'
+printf '\033[32mRESULTADO: TODAS LAS VERIFICACIONES PASARON\033[0m\n'

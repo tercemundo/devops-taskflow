@@ -1,0 +1,8 @@
+## 1. Stack base en Kubernetes
+El Lab 03 genera en `/tmp/lab-app-k8s` los manifiestos y scripts de despliegue. Copia `core.yaml` del repo con 9 objetos: namespace `taskflow-app`, ConfigMap `app-config`, Service y StatefulSet MariaDB con PVC de 1 GiB en `local-path`, Deployments y Services de backend-api (2 réplicas), audit-worker (1 réplica) y frontend (1 réplica). El Secret `db-credentials` se crea aparte con `kubectl create secret` para no versionar contraseñas.
+
+## 2. Despliegue con readiness real
+El script `deploy.sh` aplica el manifiesto, crea el Secret de credenciales, apunta cada Deployment al tag `8fca8e7` del registry interno `taskflow-cicd-registry:5000` (no localhost), y espera readiness real con `kubectl rollout status` para cada recurso. No usa `--wait` de Helm porque el probe de MariaDB falla hasta que la base está lista. El despliegue completa: PVC Bound, Secret presente, 5 pods Running y Ready.
+
+## 3. Prueba de humo end-to-end
+`smoke.sh` hace port-forward al Service frontend, descubre un puerto libre dinámicamente para evitar colisiones, y valida el flujo completo: SPA responde 200, POST `/api/tasks` crea una tarea, GET la lista y el evento aparece en los logs del audit-worker. La respuesta verifica además: imágenes con tag correcto, readiness vs liveness bien separados (DB en readiness, no en liveness), rolling update sin downtime con `maxUnavailable: 0`, y credenciales tomadas del Secret, no del ConfigMap.

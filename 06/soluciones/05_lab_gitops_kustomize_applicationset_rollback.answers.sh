@@ -449,4 +449,4 @@ if [[ "$fail" -ne 0 ]]; then die "al menos una verificación falló"; fi
 
 step "Resultado"
 ok "Kustomize multi-entorno, ApplicationSet y rollback por Git verificados"
-printf '\nRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\n'
+printf '\nRESULTADO: TODAS LAS VERIFICACIONES PASARON\n'

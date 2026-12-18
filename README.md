@@ -107,7 +107,7 @@ está, no la reinstala.
 |---|---|---|---|
 | 01 | `01/` **Git** | 12 | Git desde cero + Gitea local: config, staging, historial, ramas, remotos, PR y Actions; luego conflictos, reflog, stash, bisect, force-with-lease |
 | 02 | `02/` **Docker** | 9 | Imágenes, volúmenes, redes, registry, healthchecks |
-| 03 | `03/` **Kubernetes** | 16 | Pods, ciclo de vida, events, self-healing, HPA, StatefulSet, DaemonSet, probes, QoS, taints, affinity, Services |
+| 03 | `03/` **Kubernetes** | 15 | Pod básico, ciclo de vida, events, self-healing, dry-run, ConfigMap/Secret, taints, QoS, affinity/drain, Services/NetworkPolicy, StatefulSet/PVC, HPA, StatefulSet identidad, DaemonSet |
 | 04 | `04/` **Gitea Actions** | 7 | Gitea Actions: CI, registry, runners, supply chain |
 | 05 | `05/` **Terraform + Ansible** | 7 | Terraform + Ansible: estado, módulos, roles, vault, hardening |
 | 06 | `06/` **Helm + GitOps** | 5 | Charts, hooks, values schema, ArgoCD, ApplicationSet |

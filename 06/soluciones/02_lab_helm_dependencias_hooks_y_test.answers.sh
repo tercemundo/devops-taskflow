@@ -198,4 +198,4 @@ if [[ "$fail" -ne 0 ]]; then die "al menos una verificación falló"; fi
 
 step "Resultado"
 ok "dependencias, subchart, hooks y helm test correctos"
-printf '\nRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\n'
+printf '\nRESULTADO: TODAS LAS VERIFICACIONES PASARON\n'

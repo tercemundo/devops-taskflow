@@ -252,4 +252,4 @@ if [[ "$fail" -ne 0 ]]; then die "al menos una verificación falló"; fi
 
 step "Resultado"
 ok "values.schema.json, precedencia y manejo de secretos correctos"
-printf '\nRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\n'
+printf '\nRESULTADO: TODAS LAS VERIFICACIONES PASARON\n'

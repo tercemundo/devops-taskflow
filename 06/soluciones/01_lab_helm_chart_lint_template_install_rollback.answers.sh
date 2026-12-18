@@ -232,4 +232,4 @@ fi
 
 step "Resultado"
 ok "chart, lint, template, install, upgrade y rollback correctos"
-printf '\nRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\n'
+printf '\nRESULTADO: TODAS LAS VERIFICACIONES PASARON\n'

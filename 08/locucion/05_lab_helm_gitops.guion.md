@@ -1,0 +1,8 @@
+## 1. Chart Helm con overlays por entorno
+El Lab 05 empaqueta TaskFlow en un chart Helm en `/tmp/lab-app-helm-gitops/chart/taskflow`. `Chart.yaml` v2, `values.yaml` con valores de desarrollo (réplicas, recursos, registry interno, tag por defecto), y `values-prod.yaml` que sólo sobrescribe lo que cambia: backend a 3 réplicas, más recursos, PVC MariaDB 5 GiB. Plantillas: ConfigMap, MariaDB StatefulSet+PVC, Deployments backend/audit/frontend con probes y recursos, Services, Ingress condicional, helpers. El chart NO declara Namespace: lo crea `--create-namespace` al instalar.
+
+## 2. Helm install, lint y rollback
+`helm lint` pasa. `helm template` renderiza 10 objetos. `helm upgrade --install` instala la release `taskflow` en `taskflow-app` adoptando los recursos del Lab 03 (etiquetados para adopción). Rollout status explícito confirma 5 pods Ready. `helm rollback` revierte la revisión correctamente. La respuesta valida que los recursos los administra Helm (`managed-by=Helm`).
+
+## 3. GitOps con ArgoCD: sync, drift y self-heal
+Modo `GITOPS_LIVE=1`: renderiza el chart en namespace `taskflow-gitops` (separado del Helm release para no pisar), desactiva Ingress (ya existe en taskflow-app), publica manifiestos en Gitea repo `taskflow-gitops-10`, registra el Secret de repo en ArgoCD con URL interna del clúster, y crea la Application `taskflow` apuntando a ese repo con `syncPolicy.automated.prune=selfHeal=true`. ArgoCD sincroniza: `Synced/Healthy`, 5 pods Ready en `taskflow-gitops`. Drift: escala manual `audit-worker 1→3`; ArgoCD self-heal revierte a 1 automáticamente. GitOps declarativo funcionando.

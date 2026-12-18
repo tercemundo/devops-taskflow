@@ -6,6 +6,7 @@
 # Uso:
 #   bash scripts/record-lab.sh 01 07_setup_conflictos_rebase
 #   bash scripts/record-lab.sh 03 06_lab_requests_limits_y_qos
+#   bash scripts/record-lab.sh 02/unidad-01 01_instalar_docker_y_compose
 #
 # Qué hace, en orden:
 #   1. Corre el cleanup del ejercicio (para partir de cero).
@@ -35,10 +36,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 cd "$ROOT"
 
-case "$MOD" in
-  [0-9][0-9]) ;;
-  *) echo "ERROR: el módulo debe ser un número de dos dígitos: $MOD" >&2; exit 1 ;;
-esac
+if [[ ! "$MOD" =~ ^[0-9]{2}(/[A-Za-z0-9_-]+)?$ ]]; then
+  echo "ERROR: usá un módulo (02) o una unidad de un nivel (02/unidad-01): $MOD" >&2
+  exit 1
+fi
 case "$LAB" in
   [0-9][0-9]_*) ;;
   *) echo "ERROR: nombre de lab inesperado: $LAB" >&2; exit 1 ;;
