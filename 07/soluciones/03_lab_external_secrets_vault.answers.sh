@@ -487,4 +487,4 @@ if [[ "$fail" -ne 0 ]]; then die "al menos una verificación falló"; fi
 
 step "Resultado"
 ok "SecretStore, ExternalSecret, rotación, fallos y políticas de creación verificados"
-printf '\nRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\n'
+printf '\nRESULTADO: TODAS LAS VERIFICACIONES PASARON\n'

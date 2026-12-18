@@ -537,4 +537,4 @@ if [[ "$fail" -ne 0 ]]; then die "al menos una verificación falló"; fi
 
 step "Resultado"
 ok "barrier, desellado incremental, rekey y auto-unseal verificados"
-printf '\nRESULTADO: TODAS LAS VERIFICACIONES SOLICITADAS PASARON\n'
+printf '\nRESULTADO: TODAS LAS VERIFICACIONES PASARON\n'

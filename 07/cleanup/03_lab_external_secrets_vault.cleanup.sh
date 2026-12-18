@@ -123,8 +123,8 @@ for ns in "$CROSS_NS" "$APP_NS" "$ESO_NS" "$VAULT_NS"; do
   if kubectl get ns "$ns" >/dev/null 2>&1; then
     if [[ "$(kubectl get ns "$ns" -o jsonpath='{.metadata.labels.taskflow\.io/lab-owner}' 2>/dev/null || true)" == "$OWNER" ]] \
        || [[ "$ns" == "$CROSS_NS" ]]; then
-      kubectl delete ns "$ns" --wait=false >/dev/null 2>&1 || true
-      echo "  $ns: eliminación iniciada"
+      kubectl delete ns "$ns" --wait=true --timeout=180s >/dev/null 2>&1 || true
+      echo "  $ns: eliminado"
     else
       echo "  AVISO: $ns no tiene la marca del lab; NO se borra"
     fi

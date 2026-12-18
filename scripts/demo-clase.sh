@@ -13,17 +13,31 @@ export LC_ALL=C.UTF-8
 export TERM=xterm-256color
 export GIT_PAGER=cat PAGER=cat GIT_TERMINAL_PROMPT=0
 
-# El módulo se busca por contenido: los labs se numeran dentro de su módulo
-# (el prefijo 07_ no implica módulo 07).
+# El módulo se busca por contenido, también dentro de unidades de un nivel
+# como 02/unidad-01 (el prefijo 07_ no implica módulo 07).
 MOD=""
-for d in "$REPO"/[0-9][0-9]; do
-  [[ -f "$d/scripts/$LAB.sh" ]] && MOD="$(basename "$d")" && break
+for d in "$REPO"/[0-9][0-9] "$REPO"/[0-9][0-9]/*; do
+  [[ -f "$d/scripts/$LAB.sh" ]] && MOD="${d#"$REPO"/}" && break
 done
-[[ -n "$MOD" ]] || { echo "ERROR: no encuentro $LAB.sh en ningún módulo" >&2; exit 1; }
+[[ -n "$MOD" ]] || { echo "ERROR: no encuentro $LAB.sh en ningún módulo o unidad" >&2; exit 1; }
 
 GEN="$MOD/scripts/$LAB.sh"
 ANS="$MOD/soluciones/$LAB.answers.sh"
 CLN="$MOD/cleanup/$LAB.cleanup.sh"
+
+# Detectar si es un lab de Vault (módulo 07) para pasar el token de cleanup
+VAULT_CLEANUP_CONFIRM=""
+case "$MOD" in
+  07) VAULT_CLEANUP_CONFIRM="taskflow-vault" ;;
+  07_hashicorp_vault) VAULT_CLEANUP_CONFIRM="taskflow-vault" ;;
+  07/*) VAULT_CLEANUP_CONFIRM="taskflow-vault" ;;
+esac
+# Lab 02 y 03 del módulo 07 usan tokens específicos
+[[ "$LAB" == *"sellado_desellado_rekey"* ]] && VAULT_CLEANUP_CONFIRM="taskflow-vault-seal"
+[[ "$LAB" == *"external_secrets_vault"* ]] && VAULT_CLEANUP_CONFIRM="taskflow-vault-eso"
+
+# Opción para saltar el generador (para labs donde el generador hace operaciones lentas en el cluster)
+SKIP_GEN="${SKIP_GEN:-0}"
 
 read -ra SL <<< "${SLEEPS:-0 0 0}"
 LOG="${DEMO_LOG:-/dev/null}"
@@ -40,7 +54,12 @@ run()  { show "$*"; "$@"; }
 pau()  { sleep "${SL[$((i - 1))]:-0}"; }
 
 step "Generar el escenario"
-run bash "$GEN"
+if [[ "$SKIP_GEN" == "1" ]]; then
+  echo "  (omitido: SKIP_GEN=1)"
+  sleep 1
+else
+  run bash "$GEN"
+fi
 pau
 
 step "Resolver con la respuesta auto-verificable"
@@ -48,10 +67,18 @@ run bash "$ANS"
 pau
 
 step "Limpieza del escenario"
-show "bash $CLN"
-# "si" por stdin: los cleanups nuevos del curso piden confirmación antes de
-# destruir (lab 08). Los que no la piden ignoran el stdin sin efecto.
-echo "si" | bash "$CLN"
+# Saltar limpieza en la corrida de calibración (DEMO_LOG=timing.tsv)
+# para preservar el escenario y los archivos de estado para la grabación.
+if [[ "${DEMO_LOG:-}" == *"timing.tsv" ]]; then
+  show "bash $CLN (omitido en calibración)"
+else
+  show "VAULT_CLEANUP_CONFIRM=$VAULT_CLEANUP_CONFIRM bash $CLN"
+  if [[ -n "$VAULT_CLEANUP_CONFIRM" ]]; then
+    VAULT_CLEANUP_CONFIRM="$VAULT_CLEANUP_CONFIRM" bash "$CLN"
+  else
+    echo "si" | bash "$CLN"
+  fi
+fi
 pau
 
 log "fin"

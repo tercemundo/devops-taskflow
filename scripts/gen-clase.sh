@@ -17,13 +17,13 @@ set -euo pipefail
 LAB="${1:?uso: gen-clase.sh NN_lab_xxx}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
-# El módulo no sale del prefijo del lab (los labs se numeran por módulo):
-# se busca cuál carpeta contiene el script.
+# El módulo no sale del prefijo del lab (los labs se numeran por módulo).
+# Se busca en módulos y en unidades de un nivel, por ejemplo 02/unidad-01.
 MOD=""
-for d in "$REPO"/[0-9][0-9]; do
-  [[ -f "$d/scripts/$LAB.sh" ]] && MOD="$(basename "$d")" && break
+for d in "$REPO"/[0-9][0-9] "$REPO"/[0-9][0-9]/*; do
+  [[ -f "$d/scripts/$LAB.sh" ]] && MOD="${d#"$REPO"/}" && break
 done
-[[ -n "$MOD" ]] || { echo "ERROR: no encuentro $LAB.sh en ningún módulo" >&2; exit 1; }
+[[ -n "$MOD" ]] || { echo "ERROR: no encuentro $LAB.sh en ningún módulo o unidad" >&2; exit 1; }
 VOICE="${VOICE:-es-AR-TomasNeural}"
 WORK="/tmp/lab-clase/$LAB"
 # El guion puede vivir en <mod>/locucion/ (convención nueva) o
@@ -55,6 +55,8 @@ fi
 
 mkdir -p "$WORK" "$REPO/$MOD/locucion"
 cd "$WORK"
+# Limpiar archivos residuales de corridas previas
+rm -f seg*.txt voz*.mp3 voz*.srt timing.tsv pass1.out 2>/dev/null
 
 say() { printf '\n\033[1;36m### %s\033[0m\n' "$*"; }
 
@@ -96,6 +98,8 @@ n = len(list(pathlib.Path('.').glob('seg*.txt')))
 A = [dur(f'voz{i}.mp3') for i in range(1, n+1)]
 ts = [float(l.split('\t')[0]) for l in pathlib.Path('timing.tsv').read_text().splitlines()]
 R = [round(ts[k+1]-ts[k], 3) for k in range(n)]
+# Ensure minimum step duration of 1s to avoid audio sync issues
+R = [max(1.0, r) for r in R]
 sleeps = [round(max(1.0, A[i]-R[i]), 1) for i in range(n)]
 pathlib.Path('sleeps.txt').write_text(' '.join(str(s) for s in sleeps))
 print("   voz:", [round(a,1) for a in A], "runtime:", R)
@@ -127,12 +131,19 @@ A = [dur(f'voz{i}.mp3') for i in range(1, n+1)]
 ts = [float(l.split('\t')[0]) for l in pathlib.Path('timing2.tsv').read_text().splitlines()]
 P = [round(ts[k+1]-ts[k], 3) for k in range(n)]
 V = round(ts[n]-ts[0], 3)
-T, drift = [], 0.0
-for i in range(n):
-    t = max(P[i], A[i]) + drift
-    drift = t - P[i]
-    T.append(round(t, 3))
-T[n-1] = round(T[n-1] + (V - sum(T)), 3)
+
+# Target duration for each segment = max(recorded_step_duration, audio_duration)
+# This avoids drift accumulation. Then scale proportionally to match total video duration V.
+T_raw = [max(P[i], A[i]) for i in range(n)]
+sum_raw = sum(T_raw)
+if sum_raw > 0:
+    T = [round(t * V / sum_raw, 3) for t in T_raw]
+else:
+    T = [round(V / n, 3)] * n
+
+# Ensure minimum 0.1s per segment to avoid ffmpeg errors
+T = [max(0.1, t) for t in T]
+
 pathlib.Path('targets.txt').write_text('\n'.join(str(t) for t in T))
 print("   pasos:", P, "total", V, "| audio final:", round(sum(T), 2))
 PY
